@@ -6,12 +6,11 @@ import { Button } from "~/components/ui/button";
 import { Checkbox } from "~/components/ui/checkbox";
 import { Card, CardContent, CardHeader, CardTitle } from "~/components/ui/card";
 import { LifeBadge, LifeProgress } from "~/components/life-badge";
-import { addCharge, addCharges, deleteCharge, listBatteryGroups, listDevices, type BatterySummary } from "~/lib/server/batteries";
+import { addCharge, addCharges, deleteCharge, getStaleDays, listBatteryGroups, listDevices, type BatterySummary } from "~/lib/server/batteries";
 import { cn } from "~/lib/utils";
 import { getDb } from "~/lib/server/db";
 import { currentUser } from "~/lib/server/session";
 import { relativeDate } from "~/lib/format";
-import { STALE_DAYS } from "~/lib/life";
 import { Badge } from "~/components/ui/badge";
 import { splitDevices } from "~/lib/devices";
 import type { Route } from "./+types/home";
@@ -25,7 +24,7 @@ export function loader({ request, context }: Route.LoaderArgs) {
   // 消した機器が URL に残っていたら絞り込まない。
   const device = new URL(request.url).searchParams.get("device");
   const selected = device && devices.includes(device) ? device : null;
-  return { groups: listBatteryGroups(db, userId, selected ?? undefined), devices, selected };
+  return { groups: listBatteryGroups(db, userId, selected ?? undefined), devices, selected, staleDays: getStaleDays(db, userId) };
 }
 
 /** 対応機器で絞り込むチップ。 */
@@ -106,10 +105,12 @@ function DeviceTags({ device, className }: { device: string; className?: string 
 function BatteryRow({
   battery,
   isNext,
+  staleDays,
   onUndo,
 }: {
   battery: BatterySummary;
   isNext: boolean;
+  staleDays: number;
   onUndo: (chargeId: string) => void;
 }) {
   const fetcher = useFetcher<typeof action>();
@@ -139,7 +140,7 @@ function BatteryRow({
           {battery.maxCycles && <span className="tabular-nums"> / {battery.maxCycles}</span>} 回 ・ 最終{" "}
           <span className={cn(battery.stale && "font-medium text-amber-700 dark:text-amber-400")}>
             {relativeDate(battery.lastChargedAt)}
-            {battery.stale && `(${STALE_DAYS}日以上充電していません)`}
+            {battery.stale && `(${staleDays}日以上充電していません)`}
           </span>
         </div>
         <DeviceTags device={battery.device} />
@@ -157,7 +158,7 @@ function BatteryRow({
 }
 
 export default function Home({ loaderData }: Route.ComponentProps) {
-  const { groups, devices, selected } = loaderData;
+  const { groups, devices, selected, staleDays } = loaderData;
   const undo = useFetcher();
   const onUndo = (...chargeIds: string[]) =>
     undo.submit(new URLSearchParams([["intent", "undo"], ...chargeIds.map((id) => ["chargeId", id])]), { method: "post" });
@@ -241,7 +242,7 @@ export default function Home({ loaderData }: Route.ComponentProps) {
                 selecting ? (
                   <SelectableRow key={b.id} battery={b} checked={picked.has(b.id)} onToggle={() => toggle([b.id], !picked.has(b.id))} />
                 ) : (
-                  <BatteryRow key={b.id} battery={b} isNext={b.id === g.nextId} onUndo={onUndo} />
+                  <BatteryRow key={b.id} battery={b} isNext={b.id === g.nextId} staleDays={staleDays} onUndo={onUndo} />
                 ),
               )}
             </CardContent>

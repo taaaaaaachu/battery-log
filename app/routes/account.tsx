@@ -9,6 +9,9 @@ import { isRecentlyVerified } from "~/lib/server/auth";
 import { deletePasskey, getCredentialSummary } from "~/lib/server/credentials";
 import { getDb } from "~/lib/server/db";
 import { createInvite, listInvites } from "~/lib/server/invites";
+import { getStaleDays, setStaleDays } from "~/lib/server/batteries";
+import { Input } from "~/components/ui/input";
+import { Label } from "~/components/ui/label";
 import { currentUser } from "~/lib/server/session";
 import type { Route } from "./+types/account";
 
@@ -24,6 +27,7 @@ export function loader({ context }: Route.LoaderArgs) {
     credentials: getCredentialSummary(db, user.id),
     canChangeCredentials: isRecentlyVerified(user.verifiedAt),
     invites: user.isAdmin ? listInvites(db) : [],
+    staleDays: getStaleDays(db, user.id),
   };
 }
 
@@ -38,6 +42,12 @@ export async function action({ request, context }: Route.ActionArgs) {
       if (!r.ok && r.error === "last_credential") return data({ error: "最後のログイン方法は削除できません。" }, { status: 400 });
       return null;
     }
+    case "stale-days": {
+      const days = Number(form.get("staleDays") || 0);
+      if (!Number.isInteger(days) || days < 0 || days > 3650) return data({ error: "日数は0〜3650の整数で入力してください。" }, { status: 400 });
+      setStaleDays(db, user.id, days);
+      return null;
+    }
     case "create-invite": {
       if (!user.isAdmin) throw new Response("権限がありません。", { status: 403 });
       createInvite(db, user.id);
@@ -50,7 +60,7 @@ export async function action({ request, context }: Route.ActionArgs) {
 const INVITE_STATE_LABEL = { active: "有効", used: "使用済み", expired: "期限切れ" } as const;
 
 export default function Account({ loaderData, actionData }: Route.ComponentProps) {
-  const { user, credentials, canChangeCredentials, invites } = loaderData;
+  const { user, credentials, canChangeCredentials, invites, staleDays } = loaderData;
   const revalidator = useRevalidator();
   const [passkeyError, setPasskeyError] = useState<string | null>(null);
   const error = passkeyError ?? actionData?.error;
@@ -73,6 +83,23 @@ export default function Account({ loaderData, actionData }: Route.ComponentProps
           <AlertDescription>{error}</AlertDescription>
         </Alert>
       )}
+
+      <Card>
+        <CardHeader>
+          <CardTitle>長く充電していない警告</CardTitle>
+          <CardDescription>最後に充電してからこの日数がたつと、一覧で知らせます。0 にすると知らせません。</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <Form method="post" className="flex items-end gap-2">
+            <input type="hidden" name="intent" value="stale-days" />
+            <div className="space-y-1.5">
+              <Label htmlFor="staleDays">日数</Label>
+              <Input id="staleDays" name="staleDays" type="number" min={0} max={3650} defaultValue={staleDays} className="w-28" key={staleDays} />
+            </div>
+            <Button type="submit" variant="outline">保存</Button>
+          </Form>
+        </CardContent>
+      </Card>
 
       <Card>
         <CardHeader>

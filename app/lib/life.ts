@@ -9,15 +9,12 @@ export function lifeLevel(count: number, maxCycles: number | null): LifeLevel {
   return "ok";
 }
 
-/** 何日充電していないと「長く充電していない」とみなすか。 */
-export const STALE_DAYS = 60;
-
 /**
  * 長く充電していないか。リチウム電池は放置すると自己放電で傷むので知らせる。
- * 一度も記録がなければ、登録した日から数える。
+ * staleDays はユーザーが決める日数(0 なら知らせない)。一度も記録がなければ、登録した日から数える。
  */
-export function isStale(lastChargedAt: number | null, createdAt: number, now = Date.now()): boolean {
-  return now - (lastChargedAt ?? createdAt) >= STALE_DAYS * 86_400_000;
+export function isStale(lastChargedAt: number | null, createdAt: number, staleDays: number, now = Date.now()): boolean {
+  return staleDays > 0 && now - (lastChargedAt ?? createdAt) >= staleDays * 86_400_000;
 }
 
 /**

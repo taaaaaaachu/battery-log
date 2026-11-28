@@ -1,0 +1,1 @@
+ALTER TABLE `users` ADD `stale_days` integer DEFAULT 60 NOT NULL;

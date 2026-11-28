@@ -8,6 +8,8 @@ export const users = sqliteTable("users", {
   passwordHash: text("password_hash"),
   /** 最初に登録した1人だけ true。招待コードを発行できる。 */
   isAdmin: integer("is_admin", { mode: "boolean" }).notNull().default(false),
+  /** 何日充電していないと「長く充電していない」と知らせるか。0 なら知らせない。 */
+  staleDays: integer("stale_days").notNull().default(60),
   createdAt: integer("created_at").notNull(),
 });
 
