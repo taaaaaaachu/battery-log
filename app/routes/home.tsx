@@ -11,6 +11,7 @@ import { cn } from "~/lib/utils";
 import { getDb } from "~/lib/server/db";
 import { currentUser } from "~/lib/server/session";
 import { relativeDate } from "~/lib/format";
+import { splitDevices } from "~/lib/devices";
 import type { Route } from "./+types/home";
 
 export const meta = () => [{ title: "Battery Log" }];
@@ -74,11 +75,25 @@ function SelectableRow({ battery, checked, onToggle }: { battery: BatterySummary
       <Checkbox checked={checked} onCheckedChange={onToggle} aria-label={`${battery.name} を選ぶ`} />
       <div className="min-w-0 flex-1">
         <div className="truncate font-medium">{battery.name}</div>
-        <div className="text-sm text-muted-foreground">
-          {battery.count} 回{battery.device && ` ・ ${battery.device}`}
-        </div>
+        <div className="text-sm text-muted-foreground">{battery.count} 回</div>
+        <DeviceTags device={battery.device} className="mt-1" />
       </div>
     </label>
+  );
+}
+
+/** 対応機器を1つずつ灰色の楕円のタグで並べる。 */
+function DeviceTags({ device, className }: { device: string; className?: string }) {
+  const devices = splitDevices(device);
+  if (devices.length === 0) return null;
+  return (
+    <ul className={cn("flex flex-wrap gap-1", className)} aria-label="対応機器">
+      {devices.map((d) => (
+        <li key={d} className="rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground">
+          {d}
+        </li>
+      ))}
+    </ul>
   );
 }
 
@@ -103,8 +118,8 @@ function BatteryRow({ battery, onUndo }: { battery: BatterySummary; onUndo: (cha
         <div className="text-sm text-muted-foreground">
           <span className="font-semibold text-foreground tabular-nums">{battery.count}</span>
           {battery.maxCycles && <span className="tabular-nums"> / {battery.maxCycles}</span>} 回 ・ 最終 {relativeDate(battery.lastChargedAt)}
-          {battery.device && ` ・ ${battery.device}`}
         </div>
+        <DeviceTags device={battery.device} />
         <LifeProgress count={battery.count} maxCycles={battery.maxCycles} life={battery.life} />
       </Link>
       <fetcher.Form method="post">
