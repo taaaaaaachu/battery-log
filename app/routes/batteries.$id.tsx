@@ -1,28 +1,18 @@
 import { useState } from "react";
 import { data, Form, Link, redirect, useFetcher } from "react-router";
 import { Archive, ArchiveRestore, BatteryCharging, Copy, Printer, RefreshCw, Trash2 } from "lucide-react";
-import { QrShare } from "~/components/qr-share";
-import { Switch } from "~/components/ui/switch";
-import { cn } from "~/lib/utils";
-import { publicOrigin } from "~/lib/server/http";
-import { Badge } from "~/components/ui/badge";
 import { BatteryForm } from "~/components/battery-form";
+import { ConfirmAction } from "~/components/confirm-action";
 import { LifeBadge, LifeProgress } from "~/components/life-badge";
+import { QrShare } from "~/components/qr-share";
+import { Badge } from "~/components/ui/badge";
 import { Button } from "~/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "~/components/ui/card";
 import { Input } from "~/components/ui/input";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from "~/components/ui/alert-dialog";
+import { Switch } from "~/components/ui/switch";
 import { dateTime } from "~/lib/format";
+import { publicOrigin } from "~/lib/server/http";
+import { cn } from "~/lib/utils";
 import { addCharge, deleteBattery, deleteCharge, getBattery, listDevices, listModels, parseBatteryForm, regenerateQrToken, setArchived, setQrEnabled, updateBattery } from "~/lib/server/batteries";
 import { getDb } from "~/lib/server/db";
 import { currentUser } from "~/lib/server/session";
@@ -199,30 +189,17 @@ export default function BatteryDetail({ loaderData, actionData }: Route.Componen
         <CardContent className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <QrToggle enabled={battery.qrEnabled} />
-            <AlertDialog>
-              <AlertDialogTrigger asChild>
+            <ConfirmAction
+              trigger={
                 <Button variant="outline" size="sm">
                   <RefreshCw /> QR コードを作り直す
                 </Button>
-              </AlertDialogTrigger>
-              <AlertDialogContent>
-                <AlertDialogHeader>
-                  <AlertDialogTitle>QR コードを作り直しますか?</AlertDialogTitle>
-                  <AlertDialogDescription>
-                    新しい URL の QR コードになります。今の QR コード(印刷したラベルや保存した画像)は、読んでも記録されなくなり、元に戻せません。
-                  </AlertDialogDescription>
-                </AlertDialogHeader>
-                <AlertDialogFooter>
-                  <AlertDialogCancel>やめる</AlertDialogCancel>
-                  <Form method="post">
-                    <input type="hidden" name="intent" value="qr-regenerate" />
-                    <AlertDialogAction type="submit" className="w-full">
-                      作り直す
-                    </AlertDialogAction>
-                  </Form>
-                </AlertDialogFooter>
-              </AlertDialogContent>
-            </AlertDialog>
+              }
+              title="QR コードを作り直しますか?"
+              description="新しい URL の QR コードになります。今の QR コード(印刷したラベルや保存した画像)は、読んでも記録されなくなり、元に戻せません。"
+              intent="qr-regenerate"
+              confirmLabel="作り直す"
+            />
           </div>
           <div className={cn(!battery.qrEnabled && "opacity-50")}>
             <QrShare key={qrUrl} url={qrUrl} name={battery.name} />
@@ -240,34 +217,23 @@ export default function BatteryDetail({ loaderData, actionData }: Route.Componen
       </Card>
 
       <div className="flex flex-wrap gap-2">
-      <Form method="post">
-        <input type="hidden" name="intent" value={battery.archivedAt ? "unarchive" : "archive"} />
-        <Button type="submit" variant="outline">
-          {battery.archivedAt ? <ArchiveRestore /> : <Archive />} {battery.archivedAt ? "アーカイブから戻す" : "アーカイブ"}
-        </Button>
-      </Form>
-      <AlertDialog>
-        <AlertDialogTrigger asChild>
-          <Button variant="destructive">
-            <Trash2 /> このバッテリーを削除
+        <Form method="post">
+          <input type="hidden" name="intent" value={battery.archivedAt ? "unarchive" : "archive"} />
+          <Button type="submit" variant="outline">
+            {battery.archivedAt ? <ArchiveRestore /> : <Archive />} {battery.archivedAt ? "アーカイブから戻す" : "アーカイブ"}
           </Button>
-        </AlertDialogTrigger>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>{battery.name} を削除しますか?</AlertDialogTitle>
-            <AlertDialogDescription>充電の履歴もすべて消え、元に戻せません。</AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>やめる</AlertDialogCancel>
-            <Form method="post">
-              <input type="hidden" name="intent" value="delete" />
-              <AlertDialogAction type="submit" className="w-full">
-                削除する
-              </AlertDialogAction>
-            </Form>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+        </Form>
+        <ConfirmAction
+          trigger={
+            <Button variant="destructive">
+              <Trash2 /> このバッテリーを削除
+            </Button>
+          }
+          title={`${battery.name} を削除しますか?`}
+          description="充電の履歴もすべて消え、元に戻せません。"
+          intent="delete"
+          confirmLabel="削除する"
+        />
       </div>
     </div>
   );
