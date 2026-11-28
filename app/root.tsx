@@ -6,6 +6,7 @@ import {
   Scripts,
   ScrollRestoration,
 } from "react-router";
+import { useEffect } from "react";
 
 import type { Route } from "./+types/root";
 import { sessionMiddleware } from "./lib/server/session";
@@ -14,12 +15,19 @@ import "./app.css";
 
 export const middleware: Route.MiddlewareFunction[] = [sessionMiddleware];
 
+export const links: Route.LinksFunction = () => [
+  { rel: "icon", href: "/icon.svg", type: "image/svg+xml" },
+  { rel: "apple-touch-icon", href: "/apple-touch-icon.png" },
+  { rel: "manifest", href: "/manifest.webmanifest" },
+];
+
 export function Layout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="ja">
       <head>
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <meta name="theme-color" content="#171717" />
         <Meta />
         <Links />
       </head>
@@ -33,6 +41,11 @@ export function Layout({ children }: { children: React.ReactNode }) {
 }
 
 export default function App() {
+  useEffect(() => {
+    // 開発中は HMR の邪魔になるので、ビルドしたものだけ登録する。
+    if (import.meta.env.PROD && "serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js");
+  }, []);
+
   return (
     <>
       <Outlet />
