@@ -2,7 +2,7 @@ import { and, count, desc, eq, inArray, max } from "drizzle-orm";
 import type { Db } from "./db";
 import { batteries, charges, type BatteryRow } from "./db/schema";
 import { newId } from "./invites";
-import { lifeLevel, type LifeLevel } from "../life";
+import { isStale, lifeLevel, pickNext, type LifeLevel } from "../life";
 import { normalizeDevices, splitDevices } from "../devices";
 
 /** バッテリーと充電記録の操作。すべて userId で絞り、他人のデータには触れない。 */
@@ -22,6 +22,8 @@ export interface BatterySummary extends BatteryRow {
   count: number;
   lastChargedAt: number | null;
   life: LifeLevel;
+  /** 長く充電していない。 */
+  stale: boolean;
 }
 
 export type BatteryField = keyof BatteryInput;
@@ -128,12 +130,19 @@ function summaries(db: Db, userId: string, batteryId?: string): BatterySummary[]
     .all()
     .map(({ b, recorded, lastChargedAt }) => {
       const total = b.initialCount + recorded;
-      return { ...b, count: total, lastChargedAt, life: lifeLevel(total, b.maxCycles) };
+      return { ...b, count: total, lastChargedAt, life: lifeLevel(total, b.maxCycles), stale: isStale(lastChargedAt, b.createdAt) };
     });
 }
 
-/** 型番ごとにまとめた一覧。型番が空のものは最後の「型番なし」へ。device を渡すとその機器に対応するものだけ。 */
-export function listBatteryGroups(db: Db, userId: string, device?: string): { model: string; batteries: BatterySummary[] }[] {
+/**
+ * 型番ごとにまとめた一覧。型番が空のものは最後の「型番なし」へ。device を渡すとその機器に対応するものだけ。
+ * nextId は次に使う1本(型番なしのまとまりは別々の種類なので出さない)。
+ */
+export function listBatteryGroups(
+  db: Db,
+  userId: string,
+  device?: string,
+): { model: string; batteries: BatterySummary[]; nextId: string | null }[] {
   const groups = new Map<string, BatterySummary[]>();
   for (const b of summaries(db, userId)) {
     if (device && !splitDevices(b.device).includes(device)) continue;
@@ -141,7 +150,7 @@ export function listBatteryGroups(db: Db, userId: string, device?: string): { mo
   }
   return [...groups]
     .sort(([a], [b]) => (a === "" ? 1 : b === "" ? -1 : 0))
-    .map(([model, batteries]) => ({ model, batteries }));
+    .map(([model, batteries]) => ({ model, batteries, nextId: model ? pickNext(batteries) : null }));
 }
 
 export function getBattery(db: Db, userId: string, id: string) {

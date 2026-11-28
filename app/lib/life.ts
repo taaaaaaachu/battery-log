@@ -8,3 +8,26 @@ export function lifeLevel(count: number, maxCycles: number | null): LifeLevel {
   if (count >= maxCycles * 0.8) return "warn";
   return "ok";
 }
+
+/** 何日充電していないと「長く充電していない」とみなすか。 */
+export const STALE_DAYS = 60;
+
+/**
+ * 長く充電していないか。リチウム電池は放置すると自己放電で傷むので知らせる。
+ * 一度も記録がなければ、登録した日から数える。
+ */
+export function isStale(lastChargedAt: number | null, createdAt: number, now = Date.now()): boolean {
+  return now - (lastChargedAt ?? createdAt) >= STALE_DAYS * 86_400_000;
+}
+
+/**
+ * 同じ型番の中で次に使う1本。回数が一番少ないもの、同じなら最後に充電したのが一番古いもの
+ * (一度も記録がなければ最も古い扱い)。2本未満なら null。
+ */
+export function pickNext<T extends { id: string; count: number; lastChargedAt: number | null }>(list: T[]): string | null {
+  if (list.length < 2) return null;
+  const best = list.reduce((a, b) =>
+    b.count < a.count || (b.count === a.count && (b.lastChargedAt ?? -1) < (a.lastChargedAt ?? -1)) ? b : a,
+  );
+  return best.id;
+}

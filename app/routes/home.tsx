@@ -11,6 +11,8 @@ import { cn } from "~/lib/utils";
 import { getDb } from "~/lib/server/db";
 import { currentUser } from "~/lib/server/session";
 import { relativeDate } from "~/lib/format";
+import { STALE_DAYS } from "~/lib/life";
+import { Badge } from "~/components/ui/badge";
 import { splitDevices } from "~/lib/devices";
 import type { Route } from "./+types/home";
 
@@ -97,7 +99,15 @@ function DeviceTags({ device, className }: { device: string; className?: string 
   );
 }
 
-function BatteryRow({ battery, onUndo }: { battery: BatterySummary; onUndo: (chargeId: string) => void }) {
+function BatteryRow({
+  battery,
+  isNext,
+  onUndo,
+}: {
+  battery: BatterySummary;
+  isNext: boolean;
+  onUndo: (chargeId: string) => void;
+}) {
   const fetcher = useFetcher<typeof action>();
   const busy = fetcher.state !== "idle";
 
@@ -111,13 +121,22 @@ function BatteryRow({ battery, onUndo }: { battery: BatterySummary; onUndo: (cha
   return (
     <div className="flex items-center gap-3 py-3">
       <Link to={`/batteries/${battery.id}`} className="min-w-0 flex-1 space-y-1.5">
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
           <span className="truncate font-medium">{battery.name}</span>
+          {isNext && (
+            <Badge variant="outline" className="border-sky-600 text-sky-700 dark:text-sky-400">
+              次はこれ
+            </Badge>
+          )}
           <LifeBadge life={battery.life} />
         </div>
         <div className="text-sm text-muted-foreground">
           <span className="font-semibold text-foreground tabular-nums">{battery.count}</span>
-          {battery.maxCycles && <span className="tabular-nums"> / {battery.maxCycles}</span>} 回 ・ 最終 {relativeDate(battery.lastChargedAt)}
+          {battery.maxCycles && <span className="tabular-nums"> / {battery.maxCycles}</span>} 回 ・ 最終{" "}
+          <span className={cn(battery.stale && "font-medium text-amber-700 dark:text-amber-400")}>
+            {relativeDate(battery.lastChargedAt)}
+            {battery.stale && `(${STALE_DAYS}日以上充電していません)`}
+          </span>
         </div>
         <DeviceTags device={battery.device} />
         <LifeProgress count={battery.count} maxCycles={battery.maxCycles} life={battery.life} />
@@ -207,7 +226,7 @@ export default function Home({ loaderData }: Route.ComponentProps) {
                 selecting ? (
                   <SelectableRow key={b.id} battery={b} checked={picked.has(b.id)} onToggle={() => toggle([b.id], !picked.has(b.id))} />
                 ) : (
-                  <BatteryRow key={b.id} battery={b} onUndo={onUndo} />
+                  <BatteryRow key={b.id} battery={b} isNext={b.id === g.nextId} onUndo={onUndo} />
                 ),
               )}
             </CardContent>

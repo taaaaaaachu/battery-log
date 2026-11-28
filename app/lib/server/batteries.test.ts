@@ -66,6 +66,15 @@ describe("充電回数", () => {
     createBattery(db, "alice", input({ model: "NP-FZ100", name: "C" }));
     expect(listBatteryGroups(db, "alice").map((g) => g.model)).toEqual(["NP-FZ100", "NP-W235", ""]);
   });
+
+  it("次に使う1本は型番ごとに選び、型番なしのまとまりでは選ばない", () => {
+    const used = createBattery(db, "alice", input({ name: "1号" }));
+    const fresh = createBattery(db, "alice", input({ name: "2号" }));
+    addCharge(db, "alice", used);
+    createBattery(db, "alice", input({ model: "", name: "X" }));
+    createBattery(db, "alice", input({ model: "", name: "Y" }));
+    expect(listBatteryGroups(db, "alice").map((g) => g.nextId)).toEqual([fresh, null]);
+  });
 });
 
 describe("対応機器での絞り込み", () => {
