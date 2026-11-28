@@ -6,7 +6,7 @@ import { cancelPending, confirmPending, discardPending, listPending, recordScan,
 
 let db: Db;
 let battery: string;
-const base = { model: "", device: "", purchasedOn: null, note: "", maxCycles: null, initialCount: 0 };
+const base = { model: "", device: "", purchasedOn: null, note: "", maxCycles: null, initialCount: 0, staleDays: 60 };
 const T = 1_000_000_000_000;
 
 beforeEach(() => {

@@ -1,6 +1,6 @@
 import { and, count, desc, eq, inArray, isNull, max } from "drizzle-orm";
 import type { Db } from "./db";
-import { batteries, charges, users, type BatteryRow } from "./db/schema";
+import { batteries, charges, type BatteryRow } from "./db/schema";
 import { newId } from "./invites";
 import { isStale, lifeLevel, pickNext, type LifeLevel } from "../life";
 import { normalizeDevices, splitDevices } from "../devices";
@@ -15,6 +15,7 @@ export interface BatteryInput {
   note: string;
   maxCycles: number | null;
   initialCount: number;
+  staleDays: number;
 }
 
 export interface BatterySummary extends BatteryRow {
@@ -27,7 +28,7 @@ export interface BatterySummary extends BatteryRow {
 }
 
 export type BatteryField = keyof BatteryInput;
-const ALL_FIELDS: BatteryField[] = ["name", "model", "device", "purchasedOn", "note", "maxCycles", "initialCount"];
+const ALL_FIELDS: BatteryField[] = ["name", "model", "device", "purchasedOn", "note", "maxCycles", "initialCount", "staleDays"];
 /** 一括編集の対象にできる項目(名前は1本ずつ違うので外す)。 */
 export const BULK_FIELDS: BatteryField[] = ALL_FIELDS.filter((f) => f !== "name");
 
@@ -62,6 +63,13 @@ function parseFields(form: FormData, fields: BatteryField[]): Partial<BatteryInp
         const v = optInt(f);
         if (v !== null && !(Number.isInteger(v) && v > 0 && v <= 100000)) return "寿命の目安は1以上の整数で入力してください。";
         out.maxCycles = v;
+        break;
+      }
+      case "staleDays": {
+        // 空欄は「知らせない」(0)。
+        const v = optInt(f) ?? 0;
+        if (!(Number.isInteger(v) && v >= 0 && v <= 3650)) return "警告までの日数は0〜3650の整数で入力してください。";
+        out.staleDays = v;
         break;
       }
       case "initialCount": {
@@ -119,17 +127,7 @@ export function bulkUpdateBatteries(db: Db, userId: string, ids: string[], form:
   return { updated: result.changes };
 }
 
-/** そのユーザーの「長く充電していない」とみなす日数(0 なら知らせない)。 */
-export function getStaleDays(db: Db, userId: string): number {
-  return db.select({ v: users.staleDays }).from(users).where(eq(users.id, userId)).get()?.v ?? 0;
-}
-
-export function setStaleDays(db: Db, userId: string, days: number): void {
-  db.update(users).set({ staleDays: days }).where(eq(users.id, userId)).run();
-}
-
 function summaries(db: Db, userId: string, batteryId?: string): BatterySummary[] {
-  const staleDays = getStaleDays(db, userId);
   return db
     .select({ b: batteries, recorded: count(charges.id), lastChargedAt: max(charges.chargedAt) })
     .from(batteries)
@@ -140,7 +138,7 @@ function summaries(db: Db, userId: string, batteryId?: string): BatterySummary[]
     .all()
     .map(({ b, recorded, lastChargedAt }) => {
       const total = b.initialCount + recorded;
-      return { ...b, count: total, lastChargedAt, life: lifeLevel(total, b.maxCycles), stale: isStale(lastChargedAt, b.createdAt, staleDays) };
+      return { ...b, count: total, lastChargedAt, life: lifeLevel(total, b.maxCycles), stale: isStale(lastChargedAt, b.createdAt, b.staleDays) };
     });
 }
 

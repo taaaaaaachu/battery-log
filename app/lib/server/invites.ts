@@ -133,7 +133,6 @@ export function registerUser(
       username: p.username.trim(),
       passwordHash: p.passwordHash,
       isAdmin: !p.requireInvite,
-      staleDays: 60,
       createdAt: now,
     };
     try {

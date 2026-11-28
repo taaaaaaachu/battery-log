@@ -24,6 +24,7 @@ export function loader({ request, context }: Route.LoaderArgs) {
         purchasedOn: source.purchasedOn,
         note: source.note,
         maxCycles: source.maxCycles,
+        staleDays: source.staleDays,
         // 充電回数は1本ごとに違うので引き継がない。
         initialCount: 0,
       }

@@ -8,8 +8,6 @@ export const users = sqliteTable("users", {
   passwordHash: text("password_hash"),
   /** 最初に登録した1人だけ true。招待コードを発行できる。 */
   isAdmin: integer("is_admin", { mode: "boolean" }).notNull().default(false),
-  /** 何日充電していないと「長く充電していない」と知らせるか。0 なら知らせない。 */
-  staleDays: integer("stale_days").notNull().default(60),
   createdAt: integer("created_at").notNull(),
 });
 
@@ -89,6 +87,8 @@ export const batteries = sqliteTable(
     maxCycles: integer("max_cycles"),
     /** アプリで記録を始める前の充電回数。 */
     initialCount: integer("initial_count").notNull().default(0),
+    /** 何日充電していないと「長く充電していない」と知らせるか。0 なら知らせない。 */
+    staleDays: integer("stale_days").notNull().default(60),
     /** アーカイブした日時(寿命が来た・手放したなど)。一覧から外すが履歴は残す。null = 使用中。 */
     archivedAt: integer("archived_at"),
     createdAt: integer("created_at").notNull(),

@@ -32,6 +32,7 @@ const input = (o: Partial<BatteryInput> = {}): BatteryInput => ({
   note: "",
   maxCycles: null,
   initialCount: 0,
+  staleDays: 60,
   ...o,
 });
 
@@ -105,7 +106,7 @@ describe("一括編集", () => {
     const a = createBattery(db, "alice", input({ name: "1号", maxCycles: 500, note: "純正" }));
     const b = createBattery(db, "alice", input({ name: "2号", maxCycles: 500, note: "互換" }));
     const common = commonValues(getBatteries(db, "alice", [a, b]));
-    expect(common).toEqual({ model: "NP-FZ100", device: "α7IV", purchasedOn: null, maxCycles: 500, initialCount: 0 });
+    expect(common).toEqual({ model: "NP-FZ100", device: "α7IV", purchasedOn: null, maxCycles: 500, initialCount: 0, staleDays: 60 });
   });
 
   it("ばらばらの項目は値を重複なしで並べ、空は「なし」と出す", () => {
@@ -155,8 +156,8 @@ describe("parseBatteryForm", () => {
   };
 
   it("空欄は null / 0 にする", () => {
-    expect(parseBatteryForm(form({ name: " 1号 ", maxCycles: "", initialCount: "" }))).toEqual(
-      input({ name: "1号", model: "", device: "", maxCycles: null }),
+    expect(parseBatteryForm(form({ name: " 1号 ", maxCycles: "", initialCount: "", staleDays: "" }))).toEqual(
+      input({ name: "1号", model: "", device: "", maxCycles: null, staleDays: 0 }),
     );
   });
 
@@ -196,5 +197,19 @@ describe("アーカイブ", () => {
     setArchived(db, "alice", b, false);
     expect(listArchived(db, "alice")).toEqual([]);
     expect(listBatteryGroups(db, "alice").flatMap((g) => g.batteries)).toHaveLength(2);
+  });
+});
+
+describe("長く充電していない警告", () => {
+  it("バッテリーごとの日数で判定し、0 なら知らせない", () => {
+    const day = 86_400_000;
+    const longAgo = Date.now() - 40 * day;
+    const short = createBattery(db, "alice", input({ name: "30日", staleDays: 30 }));
+    const long = createBattery(db, "alice", input({ name: "60日", staleDays: 60 }));
+    const off = createBattery(db, "alice", input({ name: "なし", staleDays: 0 }));
+    for (const id of [short, long, off]) addCharge(db, "alice", id, longAgo);
+    expect(getBattery(db, "alice", short)!.battery.stale).toBe(true);
+    expect(getBattery(db, "alice", long)!.battery.stale).toBe(false);
+    expect(getBattery(db, "alice", off)!.battery.stale).toBe(false);
   });
 });
