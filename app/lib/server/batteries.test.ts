@@ -16,7 +16,6 @@ import {
   listBatteryGroups,
   listDevices,
   listArchived,
-  listBatteriesForLabels,
   setArchived,
   parseBatteryForm,
   updateBattery,
@@ -190,7 +189,7 @@ describe("アーカイブ", () => {
     expect(setArchived(db, "alice", b, true)).toBe(true);
     expect(listBatteryGroups(db, "alice").flatMap((g) => g.batteries.map((x) => x.name))).toEqual(["現役"]);
     expect(listDevices(db, "alice")).toEqual(["α7C"]);
-    expect(listBatteriesForLabels(db, "alice", []).map((x) => x.id)).toEqual([a]);
+    expect(getBatteries(db, "alice", []).map((x) => x.id)).toEqual([a]);
     expect(listArchived(db, "alice").map((x) => x.name)).toEqual(["引退"]);
     // 履歴は残り、詳細は見られる。
     expect(getBattery(db, "alice", b)).not.toBeNull();

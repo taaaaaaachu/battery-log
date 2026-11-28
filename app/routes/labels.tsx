@@ -1,7 +1,7 @@
 import { renderSVG } from "uqr";
 import { Printer } from "lucide-react";
 import { Button } from "~/components/ui/button";
-import { listBatteriesForLabels } from "~/lib/server/batteries";
+import { getBatteries } from "~/lib/server/batteries";
 import { getDb } from "~/lib/server/db";
 import { publicOrigin } from "~/lib/server/http";
 import { currentUser } from "~/lib/server/session";
@@ -14,7 +14,7 @@ export const meta = () => [{ title: "QR ラベル | Battery Log" }];
 export function loader({ request, context }: Route.LoaderArgs) {
   const userId = currentUser(context).id;
   const db = getDb();
-  const rows = listBatteriesForLabels(db, userId, new URL(request.url).searchParams.getAll("id"));
+  const rows = getBatteries(db, userId, new URL(request.url).searchParams.getAll("id"));
   const origin = publicOrigin(request);
   return {
     labels: rows.map((b) => ({

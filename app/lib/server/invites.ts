@@ -6,8 +6,6 @@ import { invites, passkeys, users, type InviteRow, type PasskeyRow, type UserRow
 
 export const INVITE_TTL_MS = 1000 * 60 * 60 * 24 * 7; // 7日
 
-export const newId = () => randomUUID();
-
 /** 読み間違えやすい 0/O/1/I を除いた 10 文字。 */
 function newInviteCode(): string {
   const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
@@ -21,7 +19,7 @@ export function countUsers(db: Db): number {
 export function createInvite(db: Db, createdBy: string, now = Date.now()): InviteRow {
   for (let i = 0; i < 5; i++) {
     const row: InviteRow = {
-      id: newId(),
+      id: randomUUID(),
       code: newInviteCode(),
       createdBy,
       createdAt: now,
@@ -129,7 +127,7 @@ export function registerUser(
     }
 
     const user: UserRow = {
-      id: p.id ?? newId(),
+      id: p.id ?? randomUUID(),
       username: p.username.trim(),
       passwordHash: p.passwordHash,
       isAdmin: !p.requireInvite,

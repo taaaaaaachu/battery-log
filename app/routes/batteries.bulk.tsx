@@ -14,7 +14,9 @@ const idsOf = (request: Request) => new URL(request.url).searchParams.getAll("id
 export function loader({ request, context }: Route.LoaderArgs) {
   const userId = currentUser(context).id;
   const db = getDb();
-  const rows = getBatteries(db, userId, idsOf(request));
+  const ids = idsOf(request);
+  // 何も選ばずに開いたら一覧へ戻す(getBatteries は ids が空だと全部を返すため、先に弾く)。
+  const rows = ids.length > 0 ? getBatteries(db, userId, ids) : [];
   if (rows.length === 0) throw redirect("/");
   return {
     batteries: rows.map((b) => ({ id: b.id, name: b.name })),

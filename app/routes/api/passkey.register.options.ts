@@ -2,7 +2,8 @@ import { getDb } from "~/lib/server/db";
 import { isRecentlyVerified, validateUsername } from "~/lib/server/auth";
 import { jsonError } from "~/lib/server/http";
 import { listPasskeyIds } from "~/lib/server/credentials";
-import { countUsers, newId, precheckRegistration, REGISTER_ERROR_MESSAGES } from "~/lib/server/invites";
+import { randomUUID } from "node:crypto";
+import { countUsers, precheckRegistration, REGISTER_ERROR_MESSAGES } from "~/lib/server/invites";
 import { userContext } from "~/lib/server/session";
 import { registrationOptions, saveChallenge } from "~/lib/server/webauthn";
 import type { Route } from "./+types/passkey.register.options";
@@ -29,7 +30,7 @@ export async function action({ request, context }: Route.ActionArgs) {
   const pre = precheckRegistration(db, { username, requireInvite, inviteCode });
   if (pre) throw jsonError(pre === "username_taken" ? 409 : 400, REGISTER_ERROR_MESSAGES[pre]);
 
-  const userId = newId();
+  const userId = randomUUID();
   const opts = await registrationOptions(request, { id: userId, username }, []);
   return json(opts, saveChallenge(request, "reg", opts.challenge, { kind: "signup", userId, username, requireInvite, inviteCode }));
 }

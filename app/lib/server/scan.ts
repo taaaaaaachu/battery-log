@@ -2,7 +2,7 @@ import { and, eq, inArray, max } from "drizzle-orm";
 import type { Db } from "./db";
 import { batteries, charges, pendingCharges } from "./db/schema";
 import { addCharge } from "./batteries";
-import { newId } from "./invites";
+import { randomUUID } from "node:crypto";
 
 /**
  * QR を読んだときの記録。
@@ -50,7 +50,7 @@ export function recordScan(db: Db, viewerId: string | null, token: string, now =
     if (viewerId === target.userId) {
       return { kind: "charged", chargeId: addCharge(db, viewerId, batteryId, now)! };
     }
-    const pendingId = newId();
+    const pendingId = randomUUID();
     db.insert(pendingCharges).values({ id: pendingId, batteryId, scannedAt: now }).run();
     return { kind: "pending", pendingId };
   });

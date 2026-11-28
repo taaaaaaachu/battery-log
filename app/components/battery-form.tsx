@@ -5,17 +5,8 @@ import { Label } from "~/components/ui/label";
 import { Textarea } from "~/components/ui/textarea";
 import { Alert, AlertDescription } from "~/components/ui/alert";
 import { DeviceInput } from "~/components/device-input";
+import type { BatteryInput } from "~/lib/server/batteries";
 
-interface Values {
-  name: string;
-  model: string;
-  device: string;
-  purchasedOn: string | null;
-  note: string;
-  maxCycles: number | null;
-  initialCount: number;
-  staleDays: number;
-}
 
 /**
  * バッテリーの追加・編集フォーム。models・devices は入力候補(これまでの型番・対応機器)。
@@ -32,19 +23,19 @@ export function BatteryForm({
   bulk = false,
   mixed: mixedText = {},
 }: {
-  values?: Partial<Values>;
+  values?: Partial<BatteryInput>;
   models: string[];
   devices: string[];
   error?: string;
   submitLabel: string;
   bulk?: boolean;
   /** 一括編集で値がばらばらの項目の表示用テキスト。 */
-  mixed?: Partial<Record<keyof Values, string>>;
+  mixed?: Partial<Record<keyof BatteryInput, string>>;
 }) {
   const navigation = useNavigation();
-  const mixed = (k: keyof Values) => bulk && !(values && k in values);
+  const mixed = (k: keyof BatteryInput) => bulk && !(values && k in values);
   // 値がばらばらの項目は読み取り専用にし、それぞれの値を並べて見せる。
-  const field = (k: keyof Values, fallback: string | number = "", placeholder?: string) =>
+  const field = (k: keyof BatteryInput, fallback: string | number = "", placeholder?: string) =>
     mixed(k)
       ? { id: k, readOnly: true, value: mixedText[k] ?? "", className: "bg-muted text-muted-foreground focus-visible:ring-0" }
       : { id: k, name: k, defaultValue: values?.[k] ?? fallback, placeholder };
