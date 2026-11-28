@@ -280,3 +280,8 @@ export function setArchived(db: Db, userId: string, id: string, archived: boolea
 export function setQrEnabled(db: Db, userId: string, id: string, enabled: boolean): boolean {
   return db.update(batteries).set({ qrEnabled: enabled }).where(and(eq(batteries.id, id), eq(batteries.userId, userId))).run().changes > 0;
 }
+
+/** QR コードを作り直す(新しいトークンにする)。古い QR は読んでも見つからなくなる。自分のものだけ。 */
+export function regenerateQrToken(db: Db, userId: string, id: string): boolean {
+  return db.update(batteries).set({ qrToken: newId() }).where(and(eq(batteries.id, id), eq(batteries.userId, userId))).run().changes > 0;
+}

@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { sqliteTable, text, integer, index, blob } from "drizzle-orm/sqlite-core";
 
 /** ユーザー。パスワードとパスキーのどちらか一方は必ず持つ(credentials.ts で保証)。 */
@@ -91,6 +92,11 @@ export const batteries = sqliteTable(
     staleDays: integer("stale_days").notNull().default(60),
     /** QR コードで記録できるか。いたずら防止に止められる(止めても URL は変わらない)。 */
     qrEnabled: integer("qr_enabled", { mode: "boolean" }).notNull().default(true),
+    /**
+     * QR コードの URL(/q/<qrToken>)に入れる推測できない値。作り直すと古い QR は使えなくなる。
+     * 導入前からあるバッテリーは、印刷済みのラベルが使えるよう id と同じ値で移した。
+     */
+    qrToken: text("qr_token").notNull().unique().$defaultFn(() => randomUUID()),
     /** アーカイブした日時(寿命が来た・手放したなど)。一覧から外すが履歴は残す。null = 使用中。 */
     archivedAt: integer("archived_at"),
     createdAt: integer("created_at").notNull(),

@@ -7,7 +7,7 @@ import { publicOrigin } from "~/lib/server/http";
 import { currentUser } from "~/lib/server/session";
 import type { Route } from "./+types/labels";
 
-/** QR ラベルの印刷画面。?id=a&id=b で選んだもの、指定がなければ全部。QR を読むと /q/<id> が開いて充電を記録する。 */
+/** QR ラベルの印刷画面。?id=a&id=b で選んだもの、指定がなければ全部。QR を読むと /q/<トークン> が開いて充電を記録する。 */
 
 export const meta = () => [{ title: "QR ラベル | Battery Log" }];
 
@@ -21,7 +21,7 @@ export function loader({ request, context }: Route.LoaderArgs) {
       id: b.id,
       name: b.name,
       model: b.model,
-      svg: renderSVG(`${origin}/q/${b.id}`, { border: 1 }),
+      svg: renderSVG(`${origin}/q/${b.qrToken}`, { border: 1 }),
     })),
   };
 }

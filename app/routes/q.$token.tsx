@@ -6,7 +6,7 @@ import { deleteCharge } from "~/lib/server/batteries";
 import { getDb } from "~/lib/server/db";
 import { cancelPending, findScanTarget, recordScan } from "~/lib/server/scan";
 import { userContext } from "~/lib/server/session";
-import type { Route } from "./+types/q.$id";
+import type { Route } from "./+types/q.$token";
 
 /**
  * QR ラベルを読んだときに開く画面。ログインしていなくても開ける。
@@ -19,7 +19,7 @@ export const meta = ({ loaderData }: Route.MetaArgs) => [{ title: `${loaderData?
 type State = "scanning" | "charged" | "pending" | "ignored" | "undone" | "disabled";
 
 export function loader({ request, params }: Route.LoaderArgs) {
-  const target = findScanTarget(getDb(), params.id);
+  const target = findScanTarget(getDb(), params.token);
   if (!target) throw new Response("このQRコードのバッテリーは見つかりません。", { status: 404 });
   const q = new URL(request.url).searchParams;
   // 止めているときは記録しに行かない。
@@ -31,10 +31,10 @@ export async function action({ request, params, context }: Route.ActionArgs) {
   const db = getDb();
   const viewer = context.get(userContext);
   const form = await request.formData();
-  const here = `/q/${params.id}`;
+  const here = `/q/${params.token}`;
 
   if (form.get("intent") === "scan") {
-    const r = recordScan(db, viewer?.id ?? null, params.id);
+    const r = recordScan(db, viewer?.id ?? null, params.token);
     if (r.kind === "not_found") throw new Response("このQRコードのバッテリーは見つかりません。", { status: 404 });
     if (r.kind === "disabled") return redirect(here);
     if (r.kind === "charged") return redirect(`${here}?charge=${r.chargeId}`);
@@ -46,7 +46,8 @@ export async function action({ request, params, context }: Route.ActionArgs) {
     const pendingId = form.get("pendingId");
     // 充電の記録は持ち主にしか消せない。仮の記録は、読んだ画面に出た id を知っていれば消せる。
     if (chargeId && viewer) deleteCharge(db, viewer.id, String(chargeId));
-    if (pendingId) cancelPending(db, params.id, String(pendingId));
+    const target = findScanTarget(db, params.token);
+    if (pendingId && target) cancelPending(db, target.batteryId, String(pendingId));
     return redirect(`${here}?undone`);
   }
   throw new Response("不明な操作です。", { status: 400 });

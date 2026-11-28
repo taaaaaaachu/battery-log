@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { data, Form, Link, redirect, useFetcher } from "react-router";
-import { Archive, ArchiveRestore, BatteryCharging, Copy, Printer, Trash2 } from "lucide-react";
+import { Archive, ArchiveRestore, BatteryCharging, Copy, Printer, RefreshCw, Trash2 } from "lucide-react";
 import { QrShare } from "~/components/qr-share";
 import { Switch } from "~/components/ui/switch";
 import { cn } from "~/lib/utils";
@@ -23,7 +23,7 @@ import {
   AlertDialogTrigger,
 } from "~/components/ui/alert-dialog";
 import { dateTime } from "~/lib/format";
-import { addCharge, deleteBattery, deleteCharge, getBattery, listDevices, listModels, parseBatteryForm, setArchived, setQrEnabled, updateBattery } from "~/lib/server/batteries";
+import { addCharge, deleteBattery, deleteCharge, getBattery, listDevices, listModels, parseBatteryForm, regenerateQrToken, setArchived, setQrEnabled, updateBattery } from "~/lib/server/batteries";
 import { getDb } from "~/lib/server/db";
 import { currentUser } from "~/lib/server/session";
 import type { Route } from "./+types/batteries.$id";
@@ -39,7 +39,7 @@ export function loader({ request, params, context }: Route.LoaderArgs) {
     ...found,
     models: listModels(db, user.id),
     devices: listDevices(db, user.id),
-    qrUrl: `${publicOrigin(request)}/q/${params.id}`,
+    qrUrl: `${publicOrigin(request)}/q/${found.battery.qrToken}`,
   };
 }
 
@@ -63,6 +63,9 @@ export async function action({ request, params, context }: Route.ActionArgs) {
     }
     case "delete-charge":
       deleteCharge(db, user.id, String(form.get("chargeId")));
+      return null;
+    case "qr-regenerate":
+      regenerateQrToken(db, user.id, params.id);
       return null;
     case "qr":
       setQrEnabled(db, user.id, params.id, form.get("enabled") === "true");
@@ -194,9 +197,35 @@ export default function BatteryDetail({ loaderData, actionData }: Route.Componen
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
-          <QrToggle enabled={battery.qrEnabled} />
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <QrToggle enabled={battery.qrEnabled} />
+            <AlertDialog>
+              <AlertDialogTrigger asChild>
+                <Button variant="outline" size="sm">
+                  <RefreshCw /> QR コードを作り直す
+                </Button>
+              </AlertDialogTrigger>
+              <AlertDialogContent>
+                <AlertDialogHeader>
+                  <AlertDialogTitle>QR コードを作り直しますか?</AlertDialogTitle>
+                  <AlertDialogDescription>
+                    新しい URL の QR コードになります。今の QR コード(印刷したラベルや保存した画像)は、読んでも記録されなくなり、元に戻せません。
+                  </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                  <AlertDialogCancel>やめる</AlertDialogCancel>
+                  <Form method="post">
+                    <input type="hidden" name="intent" value="qr-regenerate" />
+                    <AlertDialogAction type="submit" className="w-full">
+                      作り直す
+                    </AlertDialogAction>
+                  </Form>
+                </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
+          </div>
           <div className={cn(!battery.qrEnabled && "opacity-50")}>
-            <QrShare url={qrUrl} name={battery.name} />
+            <QrShare key={qrUrl} url={qrUrl} name={battery.name} />
           </div>
         </CardContent>
       </Card>
