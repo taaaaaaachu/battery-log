@@ -1,87 +1,28 @@
-# Welcome to React Router!
+# Battery Log
 
-A modern, production-ready template for building full-stack React applications using React Router.
+カメラなどのバッテリーの充電回数を記録する PWA。
 
-[![Open in StackBlitz](https://developer.stackblitz.com/img/open_in_stackblitz.svg)](https://stackblitz.com/github/remix-run/react-router-templates/tree/main/default)
+- 型番ごとの一覧から「充電した」を1タップで記録(トーストで取り消し可)
+- 充電の履歴・過去の日時での記録・記録の削除
+- 寿命の目安(上限回数)に対して 80% で「そろそろ交換」、100% で「寿命超過」
+- 購入日・対応機器・メモ、記録を始める前の充電回数
+- ユーザーごとにデータを分離。パスワード+パスキー、2人目以降は招待コードで登録
 
-## Features
+React Router v8(フレームワークモード)+ shadcn/ui + drizzle + better-sqlite3。
 
-- 🚀 Server-side rendering
-- ⚡️ Hot Module Replacement (HMR)
-- 📦 Asset bundling and optimization
-- 🔄 Data loading and mutations
-- 🔒 TypeScript by default
-- 🎉 TailwindCSS for styling
-- 📖 [React Router docs](https://reactrouter.com/)
+## 開発
 
-## Getting Started
-
-### Installation
-
-Install the dependencies:
-
-```bash
-npm install
+```powershell
+mise install
+pnpm install
+pnpm dev        # http://localhost:5173(DB は data/app.sqlite、起動時にマイグレーション)
+pnpm test
+pnpm typecheck
 ```
 
-### Development
+スキーマ(`app/lib/server/db/schema.ts`)を変えたら `pnpm db:generate` でマイグレーションを作ります。
+アイコン(`public/icon.svg`・`icon-maskable.svg`)を変えたら `node scripts/generate-icons.js`。
 
-Start the development server with HMR:
+## デプロイ
 
-```bash
-npm run dev
-```
-
-Your application will be available at `http://localhost:5173`.
-
-## Building for Production
-
-Create a production build:
-
-```bash
-npm run build
-```
-
-## Deployment
-
-### Docker Deployment
-
-To build and run using Docker:
-
-```bash
-docker build -t my-app .
-
-# Run the container
-docker run -p 3000:3000 my-app
-```
-
-The containerized application can be deployed to any platform that supports Docker, including:
-
-- AWS ECS
-- Google Cloud Run
-- Azure Container Apps
-- Digital Ocean App Platform
-- Fly.io
-- Railway
-
-### DIY Deployment
-
-If you're familiar with deploying Node applications, the built-in app server is production-ready.
-
-Make sure to deploy the output of `npm run build`
-
-```
-├── package.json
-├── package-lock.json (or pnpm-lock.yaml, or bun.lockb)
-├── build/
-│   ├── client/    # Static assets
-│   └── server/    # Server-side code
-```
-
-## Styling
-
-This template comes with [Tailwind CSS](https://tailwindcss.com/) already configured for a simple default starting experience. You can use whatever CSS framework you prefer.
-
----
-
-Built with ❤️ using React Router.
+[DEPLOY.md](DEPLOY.md) を参照。

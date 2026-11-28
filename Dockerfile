@@ -1,22 +1,42 @@
-FROM node:24-alpine AS development-dependencies-env
-COPY . /app
+# --- ビルドステージ ---
+FROM node:26-trixie-slim AS build
 WORKDIR /app
-RUN npm ci
 
-FROM node:24-alpine AS production-dependencies-env
-COPY ./package.json package-lock.json /app/
-WORKDIR /app
-RUN npm ci --omit=dev
+# better-sqlite3 / @node-rs/argon2 のネイティブビルドに備えて toolchain を入れる
+# (プリビルドが使えれば実際にはコンパイルされない)。
+RUN apt-get update && apt-get install -y --no-install-recommends \
+	python3 make g++ && rm -rf /var/lib/apt/lists/*
 
-FROM node:24-alpine AS build-env
-COPY . /app/
-COPY --from=development-dependencies-env /app/node_modules /app/node_modules
-WORKDIR /app
-RUN npm run build
+# pnpm は package.json の packageManager に書いたバージョンを corepack で使う。
+# Node 25 以降の公式イメージには corepack が同梱されないので npm で入れる。
+ENV COREPACK_ENABLE_DOWNLOAD_PROMPT=0
+RUN npm install -g corepack && corepack enable
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+RUN pnpm install --frozen-lockfile
 
-FROM node:24-alpine
-COPY ./package.json package-lock.json /app/
-COPY --from=production-dependencies-env /app/node_modules /app/node_modules
-COPY --from=build-env /app/build /app/build
+COPY . .
+RUN pnpm build
+
+# 本番用に devDependencies を落とす(ネイティブモジュールは残る)。
+RUN pnpm prune --prod
+
+# --- 実行ステージ ---
+FROM node:26-trixie-slim
 WORKDIR /app
-CMD ["npm", "run", "start"]
+ENV NODE_ENV=production
+ENV DATABASE_PATH=/data/app.sqlite
+ENV PORT=3000
+
+COPY package.json ./
+COPY --from=build /app/node_modules ./node_modules
+COPY --from=build /app/build ./build
+COPY --from=build /app/drizzle ./drizzle
+COPY --from=build /app/scripts ./scripts
+COPY docker-entrypoint.sh ./docker-entrypoint.sh
+RUN chmod +x docker-entrypoint.sh
+
+# SQLite ファイルの置き場(compose 側でバインドマウント)。
+VOLUME /data
+EXPOSE 3000
+
+ENTRYPOINT ["./docker-entrypoint.sh"]

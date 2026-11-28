@@ -1,0 +1,33 @@
+# Synology NAS 上で動かす想定の構成。app を共用の cloudflared 経由で外部公開する。
+services:
+  app:
+    # GitHub Actions がビルドして GHCR に push したイメージを使う(NAS ではビルドしない)。
+    # Watchtower がこのイメージの更新を監視し、新しい :latest を検知したら自動 pull → 再作成する。
+    image: ghcr.io/taaaaaaachu/battery-log:latest
+    restart: unless-stopped
+    labels:
+      - com.centurylinklabs.watchtower.enable=true
+    environment:
+      - DATABASE_PATH=/data/app.sqlite
+      - PORT=3000
+      # 公開 URL(例 https://battery.example.com)。パスキーと CSRF の判定に使う。.env に書く。
+      - ORIGIN=${ORIGIN:?ORIGIN を .env に設定してください}
+      # 日時の表示はサーバーのローカル時刻で行うため JST に固定する。
+      - TZ=Asia/Tokyo
+    volumes:
+      # SQLite はプロジェクト直下 data/ に置き、File Station でそのままバックアップできるようにする。
+      - ./data:/data
+    # 外部ポートは公開せず、cloudflared 経由でのみ到達させる。
+    expose:
+      - "3000"
+    networks:
+      default:
+      proxy:
+        aliases:
+          - battery-log-app
+
+networks:
+  # cloudflared は NAS 上の共用 compose から同じネットワークに参加する。
+  proxy:
+    name: cloudflare-proxy
+    external: true
