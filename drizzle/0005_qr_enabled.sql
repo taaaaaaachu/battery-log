@@ -1,1 +1,0 @@
-ALTER TABLE `batteries` ADD `qr_enabled` integer DEFAULT true NOT NULL;

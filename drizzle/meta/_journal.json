@@ -5,50 +5,8 @@
     {
       "idx": 0,
       "version": "6",
-      "when": 1795825334034,
+      "when": 1795829938755,
       "tag": "0000_init",
-      "breakpoints": true
-    },
-    {
-      "idx": 1,
-      "version": "6",
-      "when": 1795828999246,
-      "tag": "0001_stale_days",
-      "breakpoints": true
-    },
-    {
-      "idx": 2,
-      "version": "6",
-      "when": 1795829055436,
-      "tag": "0002_archive",
-      "breakpoints": true
-    },
-    {
-      "idx": 3,
-      "version": "6",
-      "when": 1795829138078,
-      "tag": "0003_pending_charges",
-      "breakpoints": true
-    },
-    {
-      "idx": 4,
-      "version": "6",
-      "when": 1795829423519,
-      "tag": "0004_stale_days_per_battery",
-      "breakpoints": true
-    },
-    {
-      "idx": 5,
-      "version": "6",
-      "when": 1795829570829,
-      "tag": "0005_qr_enabled",
-      "breakpoints": true
-    },
-    {
-      "idx": 6,
-      "version": "6",
-      "when": 1795829783448,
-      "tag": "0006_qr_token",
       "breakpoints": true
     }
   ]

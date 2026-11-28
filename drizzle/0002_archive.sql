@@ -1,1 +1,0 @@
-ALTER TABLE `batteries` ADD `archived_at` integer;

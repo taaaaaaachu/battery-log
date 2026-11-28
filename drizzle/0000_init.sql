@@ -18,10 +18,15 @@ CREATE TABLE `batteries` (
 	`note` text DEFAULT '' NOT NULL,
 	`max_cycles` integer,
 	`initial_count` integer DEFAULT 0 NOT NULL,
+	`stale_days` integer DEFAULT 60 NOT NULL,
+	`qr_enabled` integer DEFAULT true NOT NULL,
+	`qr_token` text NOT NULL,
+	`archived_at` integer,
 	`created_at` integer NOT NULL,
 	FOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON UPDATE no action ON DELETE cascade
 );
 --> statement-breakpoint
+CREATE UNIQUE INDEX `batteries_qr_token_unique` ON `batteries` (`qr_token`);--> statement-breakpoint
 CREATE INDEX `batteries_user_idx` ON `batteries` (`user_id`);--> statement-breakpoint
 CREATE TABLE `charges` (
 	`id` text PRIMARY KEY NOT NULL,
@@ -57,6 +62,14 @@ CREATE TABLE `passkeys` (
 );
 --> statement-breakpoint
 CREATE INDEX `passkeys_user_idx` ON `passkeys` (`user_id`);--> statement-breakpoint
+CREATE TABLE `pending_charges` (
+	`id` text PRIMARY KEY NOT NULL,
+	`battery_id` text NOT NULL,
+	`scanned_at` integer NOT NULL,
+	FOREIGN KEY (`battery_id`) REFERENCES `batteries`(`id`) ON UPDATE no action ON DELETE cascade
+);
+--> statement-breakpoint
+CREATE INDEX `pending_charges_battery_idx` ON `pending_charges` (`battery_id`,`scanned_at`);--> statement-breakpoint
 CREATE TABLE `sessions` (
 	`id` text PRIMARY KEY NOT NULL,
 	`user_id` text NOT NULL,
