@@ -98,6 +98,7 @@ describe("一括編集", () => {
   it("ばらばらの項目は値を重複なしで並べ、空は「なし」と出す", () => {
     const rows = [input({ note: "純正", maxCycles: 500 }), input({ note: "", maxCycles: null }), input({ note: "純正", maxCycles: 500 })];
     expect(mixedValueTexts(rows)).toEqual({ note: "純正 | なし", maxCycles: "500 | なし" });
+    expect(mixedValueTexts([input({ device: "Ozmo\\/360 / X" }), input({ device: "" })]).device).toBe("Ozmo/360 / X | なし");
   });
 
   it("共通の項目だけ書き換え、ばらばらの項目は送られても変えない", () => {

@@ -2,7 +2,7 @@ import { useId, useRef, useState } from "react";
 import { X } from "lucide-react";
 import { Checkbox } from "~/components/ui/checkbox";
 import { cn } from "~/lib/utils";
-import { splitDevices, takeDevices } from "~/lib/devices";
+import { joinDevices, splitDevices, takeDevices } from "~/lib/devices";
 
 /**
  * 対応機器の入力欄。選んだ機器をチップで並べ、フォーカスするとこれまでの機器を
@@ -31,7 +31,8 @@ export function DeviceInput({
 
   // 一覧はこれまでの機器・この画面で足した機器・いま選ばれている機器をまとめたもの。
   const all = [...new Set([...options, ...added, ...selected])];
-  const value = [...new Set([...selected, ...splitDevices(text)])].join(" / ");
+  // 名前の中の区切り文字はエスケープして送る(「Ozmo/360」→「Ozmo\/360」)。
+  const value = joinDevices([...new Set([...selected, ...splitDevices(text)])]);
 
   const add = (devices: string[]) => {
     if (devices.length === 0) return;
@@ -109,13 +110,15 @@ export function DeviceInput({
           autoComplete="off"
         />
       </div>
-      {open && all.length > 0 && (
+      {open && (
+        // 案内も一覧と同じ浮いた枠に入れ、開閉でまわりの配置がずれないようにする(ずれると下のボタンを押し損なう)。
         <div
           id={listId}
           // 押してもフォーカスを入力欄に残し、一覧が閉じないようにする。
           onMouseDown={(e) => e.preventDefault()}
           className="absolute z-20 mt-1 max-h-60 w-full overflow-y-auto rounded-md border bg-popover p-1 text-popover-foreground shadow-md"
         >
+          <p className="px-2 py-1 text-xs text-muted-foreground">, 、 / を名前に含めるときは前に \ を付けます(例: Ozmo\/360)</p>
           {all.map((d) => (
             <label key={d} className="flex cursor-pointer items-center gap-2 rounded px-2 py-1.5 text-sm hover:bg-accent">
               <Checkbox checked={selected.includes(d)} onCheckedChange={() => toggle(d)} />

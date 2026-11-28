@@ -207,13 +207,15 @@ export function listDevices(db: Db, userId: string): string[] {
   return [...new Set(rows.flatMap((r) => splitDevices(r.device)))].sort((a, b) => a.localeCompare(b, "ja"));
 }
 
-/** 一括編集で値がばらばらの項目について、出てくる値を「 / 」でつないだ表示用テキスト。空は「なし」。 */
+/** 一括編集で値がばらばらの項目について、出てくる値を「 | 」でつないだ表示用テキスト。空は「なし」。 */
 export function mixedValueTexts(rows: BatteryInput[]): Partial<Record<BatteryField, string>> {
   const common = commonValues(rows);
   const out: Partial<Record<BatteryField, string>> = {};
+  // 対応機器は見せるときにエスケープの \ を外す。
+  const show = (r: BatteryInput, f: BatteryField) => (f === "device" ? splitDevices(r.device).join(" / ") : String(r[f] ?? ""));
   for (const f of BULK_FIELDS) {
     if (f in common) continue;
-    out[f] = [...new Set(rows.map((r) => (r[f] === null || r[f] === "" ? "なし" : String(r[f]))))].join(" | ");
+    out[f] = [...new Set(rows.map((r) => show(r, f) || "なし"))].join(" | ");
   }
   return out;
 }
