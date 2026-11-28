@@ -9,6 +9,7 @@ import {
 
 import type { Route } from "./+types/root";
 import { sessionMiddleware } from "./lib/server/session";
+import { Toaster } from "./components/ui/sonner";
 import "./app.css";
 
 export const middleware: Route.MiddlewareFunction[] = [sessionMiddleware];
@@ -32,31 +33,35 @@ export function Layout({ children }: { children: React.ReactNode }) {
 }
 
 export default function App() {
-  return <Outlet />;
+  return (
+    <>
+      <Outlet />
+      <Toaster position="bottom-center" />
+    </>
+  );
 }
 
 export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
-  let message = "Oops!";
-  let details = "An unexpected error occurred.";
+  let message = "エラー";
+  let details = "予期しないエラーが発生しました。";
   let stack: string | undefined;
 
   if (isRouteErrorResponse(error)) {
-    message = error.status === 404 ? "404" : "Error";
-    details =
-      error.status === 404
-        ? "The requested page could not be found."
-        : error.statusText || details;
+    message = String(error.status);
+    // ルートが throw した Response の本文(日本語のメッセージ)をそのまま見せる。
+    details = typeof error.data === "string" && error.data ? error.data : error.status === 404 ? "ページが見つかりません。" : details;
   } else if (import.meta.env.DEV && error && error instanceof Error) {
     details = error.message;
     stack = error.stack;
   }
 
   return (
-    <main className="pt-16 p-4 container mx-auto">
-      <h1>{message}</h1>
+    <main className="mx-auto max-w-2xl space-y-2 p-4 pt-16">
+      <h1 className="text-2xl font-semibold">{message}</h1>
       <p>{details}</p>
+      <a href="/" className="text-sm underline">トップへ戻る</a>
       {stack && (
-        <pre className="w-full p-4 overflow-x-auto">
+        <pre className="w-full overflow-x-auto p-4 text-xs">
           <code>{stack}</code>
         </pre>
       )}

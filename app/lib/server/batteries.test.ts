@@ -1,0 +1,99 @@
+import { beforeEach, describe, expect, it } from "vitest";
+import { createTestDb, type Db } from "./db";
+import { users } from "./db/schema";
+import { lifeLevel } from "../life";
+import {
+  addCharge,
+  createBattery,
+  deleteBattery,
+  deleteCharge,
+  getBattery,
+  listBatteryGroups,
+  parseBatteryForm,
+  updateBattery,
+  type BatteryInput,
+} from "./batteries";
+
+let db: Db;
+const input = (o: Partial<BatteryInput> = {}): BatteryInput => ({
+  name: "1号",
+  model: "NP-FZ100",
+  device: "α7IV",
+  purchasedOn: null,
+  note: "",
+  maxCycles: null,
+  initialCount: 0,
+  ...o,
+});
+
+beforeEach(() => {
+  db = createTestDb();
+  for (const id of ["alice", "bob"]) db.insert(users).values({ id, username: id, passwordHash: "x", createdAt: 0 }).run();
+});
+
+describe("lifeLevel", () => {
+  it("目安の 80% から warn、100% から over", () => {
+    expect(lifeLevel(399, 500)).toBe("ok");
+    expect(lifeLevel(400, 500)).toBe("warn");
+    expect(lifeLevel(499, 500)).toBe("warn");
+    expect(lifeLevel(500, 500)).toBe("over");
+    expect(lifeLevel(999, null)).toBe("none");
+  });
+});
+
+describe("充電回数", () => {
+  it("回数は これまでの回数 + 記録数、最終充電日時は最新の記録", () => {
+    const id = createBattery(db, "alice", input({ initialCount: 10, maxCycles: 12 }));
+    addCharge(db, "alice", id, 1000);
+    const last = addCharge(db, "alice", id, 2000)!;
+    let b = getBattery(db, "alice", id)!;
+    expect(b.battery).toMatchObject({ count: 12, lastChargedAt: 2000, life: "over" });
+    expect(b.history.map((h) => h.chargedAt)).toEqual([2000, 1000]);
+
+    expect(deleteCharge(db, "alice", last)).toBe(true);
+    b = getBattery(db, "alice", id)!;
+    expect(b.battery).toMatchObject({ count: 11, lastChargedAt: 1000, life: "warn" });
+  });
+
+  it("型番ごとにまとめ、型番なしは最後", () => {
+    createBattery(db, "alice", input({ model: "" , name: "A" }));
+    createBattery(db, "alice", input({ model: "NP-W235", name: "B" }));
+    createBattery(db, "alice", input({ model: "NP-FZ100", name: "C" }));
+    expect(listBatteryGroups(db, "alice").map((g) => g.model)).toEqual(["NP-FZ100", "NP-W235", ""]);
+  });
+});
+
+describe("ユーザーごとの分離", () => {
+  it("他人のバッテリーと充電記録は見えず、変更も記録もできない", () => {
+    const id = createBattery(db, "alice", input());
+    const charge = addCharge(db, "alice", id)!;
+    expect(listBatteryGroups(db, "bob")).toEqual([]);
+    expect(getBattery(db, "bob", id)).toBeNull();
+    expect(addCharge(db, "bob", id)).toBeNull();
+    expect(deleteCharge(db, "bob", charge)).toBe(false);
+    expect(updateBattery(db, "bob", id, input({ name: "乗っ取り" }))).toBe(false);
+    expect(deleteBattery(db, "bob", id)).toBe(false);
+    expect(getBattery(db, "alice", id)!.battery).toMatchObject({ name: "1号", count: 1 });
+  });
+});
+
+describe("parseBatteryForm", () => {
+  const form = (o: Record<string, string>) => {
+    const f = new FormData();
+    for (const [k, v] of Object.entries(o)) f.set(k, v);
+    return f;
+  };
+
+  it("空欄は null / 0 にする", () => {
+    expect(parseBatteryForm(form({ name: " 1号 ", maxCycles: "", initialCount: "" }))).toEqual(
+      input({ name: "1号", model: "", device: "", maxCycles: null }),
+    );
+  });
+
+  it("名前なし・不正な数値や日付を拒否する", () => {
+    expect(typeof parseBatteryForm(form({ name: "" }))).toBe("string");
+    expect(typeof parseBatteryForm(form({ name: "a", maxCycles: "0" }))).toBe("string");
+    expect(typeof parseBatteryForm(form({ name: "a", initialCount: "1.5" }))).toBe("string");
+    expect(typeof parseBatteryForm(form({ name: "a", purchasedOn: "2026/1/1" }))).toBe("string");
+  });
+});
