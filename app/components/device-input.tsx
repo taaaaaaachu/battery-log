@@ -26,7 +26,6 @@ export function DeviceInput({
   const [text, setText] = useState("");
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
-  const inputRef = useRef<HTMLInputElement>(null);
   const listId = useId();
 
   // 一覧はこれまでの機器・この画面で足した機器・いま選ばれている機器をまとめたもの。
@@ -69,14 +68,16 @@ export function DeviceInput({
   };
 
   return (
+    // biome-ignore lint/a11y/noStaticElementInteractions: 中の入力欄や一覧からフォーカスが外へ出たかを、まとめて受け取るため(操作はさせない)。
     <div ref={rootRef} className="relative" onBlur={onBlur}>
       <input type="hidden" name={name} value={value} />
-      <div
+      {/* チップの並ぶ枠全体を入力欄のラベルにして、どこを押しても入力欄にフォーカスが移るようにする。 */}
+      <label
+        htmlFor={id}
         className={cn(
-          "flex min-h-9 w-full flex-wrap items-center gap-1 rounded-md border border-input bg-transparent px-2 py-1 text-sm shadow-xs dark:bg-input/30",
+          "flex min-h-9 w-full cursor-text flex-wrap items-center gap-1 rounded-md border border-input bg-transparent px-2 py-1 text-sm shadow-xs dark:bg-input/30",
           open && "border-ring ring-[3px] ring-ring/50",
         )}
-        onClick={() => inputRef.current?.focus()}
       >
         {selected.map((d) => (
           <span key={d} className="inline-flex items-center gap-0.5 rounded bg-secondary py-0.5 pr-0.5 pl-1.5 text-xs">
@@ -86,17 +87,13 @@ export function DeviceInput({
               className="rounded p-0.5 hover:bg-background"
               onMouseDown={(e) => e.preventDefault()}
               aria-label={`${d} を外す`}
-              onClick={(e) => {
-                e.stopPropagation();
-                toggle(d);
-              }}
+              onClick={() => toggle(d)}
             >
               <X className="size-3" />
             </button>
           </span>
         ))}
         <input
-          ref={inputRef}
           id={id}
           value={text}
           onChange={(e) => onChange(e.target.value)}
@@ -109,12 +106,12 @@ export function DeviceInput({
           aria-controls={listId}
           autoComplete="off"
         />
-      </div>
+      </label>
       {open && (
         // 案内も一覧と同じ浮いた枠に入れ、開閉でまわりの配置がずれないようにする(ずれると下のボタンを押し損なう)。
+        // biome-ignore lint/a11y/noStaticElementInteractions: マウスで押したときにフォーカスを入力欄に残し、一覧が閉じないようにするだけ(キーボードでは Tab で中のチェックボックスへ移れる)。
         <div
           id={listId}
-          // 押してもフォーカスを入力欄に残し、一覧が閉じないようにする。
           onMouseDown={(e) => e.preventDefault()}
           className="absolute z-20 mt-1 max-h-60 w-full overflow-y-auto rounded-md border bg-popover p-1 text-popover-foreground shadow-md"
         >

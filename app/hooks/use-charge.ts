@@ -15,15 +15,18 @@ export function useCharge(onDone?: () => void) {
   const fetcher = useFetcher<{ chargeIds: string[] }>();
   const undo = useFetcher();
   const message = useRef("");
+  // 同じ結果で2回トーストを出さないよう、処理した結果を覚えておく。
+  const handled = useRef<unknown>(null);
 
   useEffect(() => {
     const ids = fetcher.data?.chargeIds;
-    if (fetcher.state !== "idle" || !ids?.length) return;
+    if (fetcher.state !== "idle" || !ids?.length || handled.current === fetcher.data) return;
+    handled.current = fetcher.data;
     onDone?.();
     toast.success(message.current, {
       action: { label: "取り消す", onClick: () => undo.submit(form("undo", "chargeId", ids), { method: "post", action: LIST_ACTION }) },
     });
-  }, [fetcher.data, fetcher.state]);
+  }, [fetcher.data, fetcher.state, onDone, undo]);
 
   return {
     charge(batteryIds: string[], doneMessage: string) {

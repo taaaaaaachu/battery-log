@@ -24,7 +24,7 @@ export default function ArchiveList({ loaderData }: Route.ComponentProps) {
             <Link key={b.id} to={`/batteries/${b.id}`} className="block py-3">
               <div className="font-medium">{b.name}</div>
               <div className="text-sm text-muted-foreground">
-                {[b.model, `${b.count} 回`, `${dateTime(b.archivedAt!)} にアーカイブ`].filter(Boolean).join(" ・ ")}
+                {[b.model, `${b.count} 回`, `${dateTime(b.archivedAt)} にアーカイブ`].filter(Boolean).join(" ・ ")}
               </div>
             </Link>
           ))}

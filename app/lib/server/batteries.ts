@@ -29,7 +29,8 @@ export const BULK_FIELDS: BatteryField[] = ALL_FIELDS.filter((f) => f !== "name"
 /** フォームの指定した項目だけを検証して取り出す。失敗ならエラーメッセージ。 */
 function parseFields(form: FormData, fields: BatteryField[]): Partial<BatteryInput> | string {
   const text = (k: string) => String(form.get(k) ?? "").trim();
-  const int = (k: string, empty: number | null) => (text(k) === "" ? empty : Number(text(k)));
+  /** 空欄なら null。 */
+  const int = (k: string) => (text(k) === "" ? null : Number(text(k)));
   const inRange = (v: number | null, min: number, max: number) => v !== null && Number.isInteger(v) && v >= min && v <= max;
   const out: Partial<BatteryInput> = {};
   for (const f of fields) {
@@ -55,16 +56,16 @@ function parseFields(form: FormData, fields: BatteryField[]): Partial<BatteryInp
         if (out.purchasedOn && !/^\d{4}-\d{2}-\d{2}$/.test(out.purchasedOn)) return "購入日の形式が正しくありません。";
         break;
       case "maxCycles":
-        out.maxCycles = int(f, null);
+        out.maxCycles = int(f);
         if (out.maxCycles !== null && !inRange(out.maxCycles, 1, 100000)) return "寿命の目安は1以上の整数で入力してください。";
         break;
       case "initialCount":
-        out.initialCount = int(f, 0)!;
+        out.initialCount = int(f) ?? 0;
         if (!inRange(out.initialCount, 0, 100000)) return "これまでの充電回数は0以上の整数で入力してください。";
         break;
       case "staleDays":
         // 空欄は「知らせない」(0)。
-        out.staleDays = int(f, 0)!;
+        out.staleDays = int(f) ?? 0;
         if (!inRange(out.staleDays, 0, 3650)) return "警告までの日数は0〜3650の整数で入力してください。";
         break;
     }
@@ -90,7 +91,8 @@ export interface BatterySummary extends BatteryRow {
 
 /** 自分のバッテリー(id を渡せばその1本)だけに絞る条件。 */
 function own(userId: string, id?: string): SQL {
-  return id ? and(eq(batteries.userId, userId), eq(batteries.id, id))! : eq(batteries.userId, userId);
+  const byUser = eq(batteries.userId, userId);
+  return (id && and(byUser, eq(batteries.id, id))) || byUser;
 }
 
 const byModelAndName = [batteries.model, batteries.name];
@@ -131,10 +133,10 @@ export function listBatteryGroups(
 }
 
 /** アーカイブしたバッテリー(新しくアーカイブした順)。 */
-export function listArchived(db: Db, userId: string): BatterySummary[] {
+export function listArchived(db: Db, userId: string): (BatterySummary & { archivedAt: number })[] {
   return summaries(db, userId)
-    .filter((b) => b.archivedAt !== null)
-    .sort((a, b) => b.archivedAt! - a.archivedAt!);
+    .filter((b): b is BatterySummary & { archivedAt: number } => b.archivedAt !== null)
+    .sort((a, b) => b.archivedAt - a.archivedAt);
 }
 
 /** 1本の詳細と充電の履歴(新しい順)。 */

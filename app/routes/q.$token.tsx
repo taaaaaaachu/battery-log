@@ -73,7 +73,7 @@ export default function ScanCharge({ loaderData }: Route.ComponentProps) {
     if (state !== "scanning" || sent.current) return;
     sent.current = true;
     submit({ intent: "scan" }, { method: "post", replace: true });
-  }, [state]);
+  }, [state, submit]);
 
   const undoId = state === "charged" ? chargeId : state === "pending" ? pendingId : null;
 

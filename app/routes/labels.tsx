@@ -21,7 +21,7 @@ export function loader({ request, context }: Route.LoaderArgs) {
       id: b.id,
       name: b.name,
       model: b.model,
-      svg: renderSVG(`${origin}/q/${b.qrToken}`, { border: 1 }),
+      svgUrl: `data:image/svg+xml,${encodeURIComponent(renderSVG(`${origin}/q/${b.qrToken}`, { border: 1 }))}`,
     })),
   };
 }
@@ -40,7 +40,7 @@ export default function Labels({ loaderData }: Route.ComponentProps) {
       <div className="flex flex-wrap gap-[2mm]">
         {labels.map((l) => (
           <div key={l.id} className="flex w-[30mm] break-inside-avoid flex-col items-center rounded border border-dashed bg-white p-[1.5mm] text-black">
-            <div className="size-[24mm] [&>svg]:size-full" dangerouslySetInnerHTML={{ __html: l.svg }} />
+            <img src={l.svgUrl} alt={`${l.name} の QR コード`} className="size-[24mm]" />
             <div className="w-full truncate text-center text-[8pt] font-semibold leading-tight">{l.name}</div>
             {l.model && <div className="w-full truncate text-center text-[6pt] leading-tight">{l.model}</div>}
           </div>

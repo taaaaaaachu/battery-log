@@ -1,6 +1,6 @@
 name: CI
 
-# push(main)と全 PR で型チェック/テストを回し、
+# push(main)と全 PR でlint/型チェック/テストを回し、
 # main に入ったものだけ Docker イメージをビルドして GHCR に配布する。
 # NAS 側は Watchtower が GHCR を監視して自動 pull するため、ここでは配布まで。
 on:
@@ -24,6 +24,9 @@ jobs:
           cache: pnpm
 
       - run: pnpm install --frozen-lockfile
+
+      - name: Lint・整形の確認 (Biome)
+        run: pnpm lint
 
       - name: 型チェック
         run: pnpm typecheck

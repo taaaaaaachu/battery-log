@@ -27,7 +27,7 @@ function scan(text: string): { done: string[]; rest: string } {
 }
 
 /** エスケープを外した値。末尾に1つだけ残った \ はそのまま文字として扱う。 */
-function unescape(raw: string): string {
+function unescapeDevice(raw: string): string {
   return raw.replace(/\\(.)/g, "$1");
 }
 
@@ -39,7 +39,7 @@ export function escapeDevice(name: string): string {
 /** 対応機器の欄を機器ごとに分ける(重複と空は除く)。 */
 export function splitDevices(device: string): string[] {
   const { done, rest } = scan(device);
-  return [...new Set([...done, unescape(rest).trim()].filter(Boolean))];
+  return [...new Set([...done, unescapeDevice(rest).trim()].filter(Boolean))];
 }
 
 /** 機器の名前の並びを保存する形にする。 */

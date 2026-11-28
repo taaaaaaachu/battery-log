@@ -48,7 +48,8 @@ export default function Register({ loaderData, actionData }: Route.ComponentProp
   const error = passkeyError ?? actionData?.error;
 
   async function onPasskey() {
-    const form = new FormData(formRef.current!);
+    if (!formRef.current) return;
+    const form = new FormData(formRef.current);
     setPasskeyError(null);
     try {
       await signupWithPasskey({ username: String(form.get("username") ?? ""), invite: String(form.get("invite") ?? "") });

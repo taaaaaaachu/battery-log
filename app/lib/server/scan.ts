@@ -48,7 +48,8 @@ export function recordScan(db: Db, viewerId: string | null, token: string, now =
     if (!target.qrEnabled) return { kind: "disabled" };
     if (now - lastActivity(db, batteryId) < SCAN_WINDOW_MS) return { kind: "ignored" };
     if (viewerId === target.userId) {
-      return { kind: "charged", chargeId: addCharge(db, viewerId, batteryId, now)! };
+      const chargeId = addCharge(db, viewerId, batteryId, now);
+      if (chargeId) return { kind: "charged", chargeId };
     }
     const pendingId = randomUUID();
     db.insert(pendingCharges).values({ id: pendingId, batteryId, scannedAt: now }).run();

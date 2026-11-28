@@ -15,7 +15,7 @@ export function QrShare({ url, name }: { url: string; name: string }) {
   const [px, setPx] = useState<number>(512);
   const [label, setLabel] = useState(name);
   const urlRef = useRef<HTMLInputElement>(null);
-  const svg = useMemo(() => renderSVG(url, { border: 2 }), [url]);
+  const svgUrl = useMemo(() => `data:image/svg+xml,${encodeURIComponent(renderSVG(url, { border: 2 }))}`, [url]);
   const text = label.trim();
 
   function save() {
@@ -25,11 +25,14 @@ export function QrShare({ url, name }: { url: string; name: string }) {
     const canvas = document.createElement("canvas");
     canvas.width = width;
     canvas.height = height;
-    const ctx = canvas.getContext("2d")!;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
     ctx.fillStyle = "#fff";
     ctx.fillRect(0, 0, width, height);
     ctx.fillStyle = "#000";
-    data.forEach((row, y) => row.forEach((on, x) => on && ctx.fillRect(offset + x * cell, offset + y * cell, cell, cell)));
+    for (const [y, row] of data.entries()) {
+      for (const [x, on] of row.entries()) if (on) ctx.fillRect(offset + x * cell, offset + y * cell, cell, cell);
+    }
     if (text) {
       // 帯の高さの6割を基準に、幅の9割に収まるまで文字を小さくする。
       let fontSize = Math.round(labelHeight * 0.6);
@@ -65,7 +68,7 @@ export function QrShare({ url, name }: { url: string; name: string }) {
   return (
     <div className="flex flex-col gap-4 sm:flex-row">
       <figure className="flex w-36 shrink-0 flex-col self-center rounded border bg-white pb-1 text-black">
-        <div className="size-36 [&>svg]:size-full" dangerouslySetInnerHTML={{ __html: svg }} />
+        <img src={svgUrl} alt={`${name} の QR コード`} className="size-36" />
         {text && <figcaption className="-mt-1 truncate px-1 text-center text-xs font-semibold">{text}</figcaption>}
       </figure>
       <div className="min-w-0 flex-1 space-y-3">
