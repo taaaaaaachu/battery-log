@@ -29,3 +29,7 @@ pnpm typecheck
 ## デプロイ
 
 [DEPLOY.md](DEPLOY.md) を参照。
+
+## ライセンス
+
+[MIT](LICENSE)
