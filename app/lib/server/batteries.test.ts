@@ -9,6 +9,7 @@ import {
   deleteCharge,
   getBattery,
   listBatteryGroups,
+  listDevices,
   parseBatteryForm,
   updateBattery,
   type BatteryInput,
@@ -60,6 +61,19 @@ describe("充電回数", () => {
     createBattery(db, "alice", input({ model: "NP-W235", name: "B" }));
     createBattery(db, "alice", input({ model: "NP-FZ100", name: "C" }));
     expect(listBatteryGroups(db, "alice").map((g) => g.model)).toEqual(["NP-FZ100", "NP-W235", ""]);
+  });
+});
+
+describe("対応機器での絞り込み", () => {
+  it("複数書いた機器のどれでも引っかかり、選択肢は機器ごとに出る", () => {
+    createBattery(db, "alice", input({ name: "A", device: "α7 IV, α7C" }));
+    createBattery(db, "alice", input({ name: "B", model: "NP-W235", device: "X-T5" }));
+    createBattery(db, "bob", input({ name: "C", device: "EOS R5" }));
+    expect(listDevices(db, "alice")).toEqual(["X-T5", "α7 IV", "α7C"]);
+    const names = (device?: string) => listBatteryGroups(db, "alice", device).flatMap((g) => g.batteries.map((b) => b.name));
+    expect(names("α7C")).toEqual(["A"]);
+    expect(names("X-T5")).toEqual(["B"]);
+    expect(names()).toEqual(["A", "B"]);
   });
 });
 

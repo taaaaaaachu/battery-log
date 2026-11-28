@@ -3,6 +3,7 @@ import type { Db } from "./db";
 import { batteries, charges, type BatteryRow } from "./db/schema";
 import { newId } from "./invites";
 import { lifeLevel, type LifeLevel } from "../life";
+import { splitDevices } from "../devices";
 
 /** バッテリーと充電記録の操作。すべて userId で絞り、他人のデータには触れない。 */
 
@@ -29,7 +30,8 @@ export function parseBatteryForm(form: FormData): BatteryInput | string {
   const optInt = (k: string) => (text(k) === "" ? null : Number(text(k)));
   const name = text("name");
   if (!name || name.length > 50) return "名前は1〜50文字で入力してください。";
-  for (const k of ["model", "device"]) if (text(k).length > 50) return "型番・対応機器は50文字以内で入力してください。";
+  if (text("model").length > 50) return "型番は50文字以内で入力してください。";
+  if (text("device").length > 200) return "対応機器は200文字以内で入力してください。";
   if (text("note").length > 1000) return "メモは1000文字以内で入力してください。";
   const purchasedOn = text("purchasedOn") || null;
   if (purchasedOn && !/^\d{4}-\d{2}-\d{2}$/.test(purchasedOn)) return "購入日の形式が正しくありません。";
@@ -57,10 +59,13 @@ function summaries(db: Db, userId: string, batteryId?: string): BatterySummary[]
     });
 }
 
-/** 型番ごとにまとめた一覧。型番が空のものは最後の「型番なし」へ。 */
-export function listBatteryGroups(db: Db, userId: string): { model: string; batteries: BatterySummary[] }[] {
+/** 型番ごとにまとめた一覧。型番が空のものは最後の「型番なし」へ。device を渡すとその機器に対応するものだけ。 */
+export function listBatteryGroups(db: Db, userId: string, device?: string): { model: string; batteries: BatterySummary[] }[] {
   const groups = new Map<string, BatterySummary[]>();
-  for (const b of summaries(db, userId)) groups.set(b.model, [...(groups.get(b.model) ?? []), b]);
+  for (const b of summaries(db, userId)) {
+    if (device && !splitDevices(b.device).includes(device)) continue;
+    groups.set(b.model, [...(groups.get(b.model) ?? []), b]);
+  }
   return [...groups]
     .sort(([a], [b]) => (a === "" ? 1 : b === "" ? -1 : 0))
     .map(([model, batteries]) => ({ model, batteries }));
@@ -121,4 +126,10 @@ export function listModels(db: Db, userId: string): string[] {
     .all()
     .map((r) => r.model)
     .filter(Boolean);
+}
+
+/** フィルターの選択肢にする、そのユーザーのバッテリーに書かれた対応機器。 */
+export function listDevices(db: Db, userId: string): string[] {
+  const rows = db.selectDistinct({ device: batteries.device }).from(batteries).where(eq(batteries.userId, userId)).all();
+  return [...new Set(rows.flatMap((r) => splitDevices(r.device)))].sort((a, b) => a.localeCompare(b, "ja"));
 }

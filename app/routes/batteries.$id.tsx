@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { data, Form, redirect } from "react-router";
-import { BatteryCharging, Trash2 } from "lucide-react";
+import { data, Form, Link, redirect } from "react-router";
+import { BatteryCharging, Copy, Trash2 } from "lucide-react";
 import { BatteryForm } from "~/components/battery-form";
 import { LifeBadge, LifeProgress } from "~/components/life-badge";
 import { Button } from "~/components/ui/button";
@@ -92,6 +92,11 @@ export default function BatteryDetail({ loaderData, actionData }: Route.Componen
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-xl">
             {battery.name} <LifeBadge life={battery.life} />
+            <Button asChild variant="outline" size="sm" className="ml-auto">
+              <Link to={`/batteries/new?from=${battery.id}`}>
+                <Copy /> 複製
+              </Link>
+            </Button>
           </CardTitle>
           <CardDescription>
             {[battery.model, battery.device].filter(Boolean).join(" ・ ") || "型番・対応機器なし"}

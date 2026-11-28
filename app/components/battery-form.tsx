@@ -52,7 +52,8 @@ export function BatteryForm({
         </div>
         <div className="space-y-1.5">
           <Label htmlFor="device">対応機器</Label>
-          <Input id="device" name="device" defaultValue={values?.device} placeholder="例: α7 IV" maxLength={50} />
+          <Input id="device" name="device" defaultValue={values?.device} placeholder="例: α7 IV, α7C" maxLength={200} />
+          <p className="text-xs text-muted-foreground">複数あるときはカンマ区切り</p>
         </div>
       </div>
       <div className="grid grid-cols-2 gap-3">

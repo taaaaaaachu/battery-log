@@ -5,7 +5,8 @@ import { BatteryCharging, Plus } from "lucide-react";
 import { Button } from "~/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "~/components/ui/card";
 import { LifeBadge, LifeProgress } from "~/components/life-badge";
-import { addCharge, deleteCharge, listBatteryGroups, type BatterySummary } from "~/lib/server/batteries";
+import { addCharge, deleteCharge, listBatteryGroups, listDevices, type BatterySummary } from "~/lib/server/batteries";
+import { cn } from "~/lib/utils";
 import { getDb } from "~/lib/server/db";
 import { currentUser } from "~/lib/server/session";
 import { relativeDate } from "~/lib/format";
@@ -13,8 +14,40 @@ import type { Route } from "./+types/home";
 
 export const meta = () => [{ title: "Battery Log" }];
 
-export function loader({ context }: Route.LoaderArgs) {
-  return { groups: listBatteryGroups(getDb(), currentUser(context).id) };
+export function loader({ request, context }: Route.LoaderArgs) {
+  const userId = currentUser(context).id;
+  const db = getDb();
+  const devices = listDevices(db, userId);
+  // 消した機器が URL に残っていたら絞り込まない。
+  const device = new URL(request.url).searchParams.get("device");
+  const selected = device && devices.includes(device) ? device : null;
+  return { groups: listBatteryGroups(db, userId, selected ?? undefined), devices, selected };
+}
+
+/** 対応機器で絞り込むチップ。 */
+function DeviceFilter({ devices, selected }: { devices: string[]; selected: string | null }) {
+  if (devices.length === 0) return null;
+  const chip = (label: string, to: string, active: boolean) => (
+    <Link
+      key={label}
+      to={to}
+      replace
+      preventScrollReset
+      aria-current={active ? "true" : undefined}
+      className={cn(
+        "shrink-0 rounded-full border px-3 py-1 text-sm transition-colors",
+        active ? "border-primary bg-primary text-primary-foreground" : "hover:bg-accent",
+      )}
+    >
+      {label}
+    </Link>
+  );
+  return (
+    <nav aria-label="対応機器で絞り込む" className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1">
+      {chip("すべて", "/", selected === null)}
+      {devices.map((d) => chip(d, `/?device=${encodeURIComponent(d)}`, d === selected))}
+    </nav>
+  );
 }
 
 export async function action({ request, context }: Route.ActionArgs) {
@@ -70,7 +103,7 @@ function BatteryRow({ battery, onUndo }: { battery: BatterySummary; onUndo: (cha
 }
 
 export default function Home({ loaderData }: Route.ComponentProps) {
-  const { groups } = loaderData;
+  const { groups, devices, selected } = loaderData;
   const undo = useFetcher();
   const onUndo = (chargeId: string) => undo.submit({ intent: "undo", chargeId }, { method: "post" });
 
@@ -85,10 +118,12 @@ export default function Home({ loaderData }: Route.ComponentProps) {
         </Button>
       </div>
 
+      <DeviceFilter devices={devices} selected={selected} />
+
       {groups.length === 0 && (
         <Card>
           <CardContent className="py-10 text-center text-muted-foreground">
-            まだバッテリーがありません。「追加」から登録してください。
+            {selected ? `${selected} に対応するバッテリーはありません。` : "まだバッテリーがありません。「追加」から登録してください。"}
           </CardContent>
         </Card>
       )}
