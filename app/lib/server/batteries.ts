@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { and, count, desc, eq, inArray, isNull, max, type SQL } from "drizzle-orm";
 import { normalizeDevices, splitDevices } from "../devices";
-import { isStale, type LifeLevel, lifeLevel, pickNext } from "../life";
+import { isStale, type LifeLevel, lifeLevel, pickNextByDevice } from "../life";
 import type { Db } from "./db";
 import { type BatteryRow, batteries, charges } from "./db/schema";
 
@@ -131,22 +131,25 @@ function summaries(db: Db, userId: string, batteryId?: string): BatterySummary[]
 
 /**
  * 型番ごとにまとめた一覧(アーカイブしたものは除く)。型番が空のものは最後の「型番なし」へ。
- * device を渡すとその機器に対応するものだけ。nextId は次に使う1本(型番なしのまとまりは別々の種類なので出さない)。
+ * device を渡すとその機器に対応するものだけ。
+ * nextFor は、そのバッテリーが「次に使う1本」になる機器名(pickNextByDevice。型番で比べた分は "")。
+ * 絞り込みに関係なく、アーカイブしていない全部から選ぶ。
  */
 export function listBatteryGroups(
   db: Db,
   userId: string,
   device?: string,
-): { model: string; batteries: BatterySummary[]; nextId: string | null }[] {
-  const groups = new Map<string, BatterySummary[]>();
-  for (const b of summaries(db, userId)) {
-    if (b.archivedAt !== null) continue;
+): { model: string; batteries: (BatterySummary & { nextFor: string[] })[] }[] {
+  const active = summaries(db, userId).filter((b) => b.archivedAt === null);
+  const next = pickNextByDevice(active);
+  const groups = new Map<string, (BatterySummary & { nextFor: string[] })[]>();
+  for (const b of active) {
     if (device && !splitDevices(b.device).includes(device)) continue;
-    groups.set(b.model, [...(groups.get(b.model) ?? []), b]);
+    groups.set(b.model, [...(groups.get(b.model) ?? []), { ...b, nextFor: next.get(b.id) ?? [] }]);
   }
   return [...groups]
     .sort(([a], [b]) => (a === "" ? 1 : b === "" ? -1 : 0))
-    .map(([model, batteries]) => ({ model, batteries, nextId: model ? pickNext(batteries) : null }));
+    .map(([model, batteries]) => ({ model, batteries }));
 }
 
 /** アーカイブしたバッテリー(新しくアーカイブした順)。 */

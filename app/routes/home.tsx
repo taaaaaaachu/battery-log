@@ -137,7 +137,7 @@ export default function Home({ loaderData }: Route.ComponentProps) {
                     onToggle={() => toggle([b.id], !picked.has(b.id))}
                   />
                 ) : (
-                  <BatteryRow key={b.id} battery={b} isNext={b.id === g.nextId} />
+                  <BatteryRow key={b.id} battery={b} device={selected} />
                 ),
               )}
             </CardContent>

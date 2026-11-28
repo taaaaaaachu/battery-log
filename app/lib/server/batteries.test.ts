@@ -73,13 +73,18 @@ describe("充電回数", () => {
     expect(listBatteryGroups(db, "alice").map((g) => g.model)).toEqual(["NP-FZ100", "NP-W235", ""]);
   });
 
-  it("次に使う1本は型番ごとに選び、型番なしのまとまりでは選ばない", () => {
-    const used = createBattery(db, "alice", input({ name: "1号" }));
-    const fresh = createBattery(db, "alice", input({ name: "2号" }));
+  it("次に使う1本は型番をまたいで対応機器ごとに選び、絞り込んでも変わらない。アーカイブは対象外", () => {
+    const used = createBattery(db, "alice", input({ name: "純正", model: "NP-FZ100", device: "α7IV" }));
+    createBattery(db, "alice", input({ name: "互換", model: "互換FZ", device: "α7IV" }));
+    const archived = createBattery(db, "alice", input({ name: "引退", model: "互換FZ", device: "α7IV" }));
+    setArchived(db, "alice", archived, true);
     addCharge(db, "alice", used);
-    createBattery(db, "alice", input({ model: "", name: "X" }));
-    createBattery(db, "alice", input({ model: "", name: "Y" }));
-    expect(listBatteryGroups(db, "alice").map((g) => g.nextId)).toEqual([fresh, null]);
+    const nextFor = (device?: string) =>
+      Object.fromEntries(
+        listBatteryGroups(db, "alice", device).flatMap((g) => g.batteries.map((b) => [b.name, b.nextFor])),
+      );
+    expect(nextFor()).toEqual({ 純正: [], 互換: ["α7IV"] });
+    expect(nextFor("α7IV")).toEqual({ 純正: [], 互換: ["α7IV"] });
   });
 });
 

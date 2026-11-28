@@ -1,3 +1,5 @@
+import { splitDevices } from "./devices";
+
 /** 寿命の目安に対する充電回数の段階。none = 目安を設定していない。 */
 export type LifeLevel = "none" | "ok" | "warn" | "over";
 
@@ -17,16 +19,60 @@ export function isStale(lastChargedAt: number | null, createdAt: number, staleDa
   return staleDays > 0 && now - (lastChargedAt ?? createdAt) >= staleDays * 86_400_000;
 }
 
+export interface NextCandidate {
+  id: string;
+  model: string;
+  device: string;
+  count: number;
+  maxCycles: number | null;
+  lastChargedAt: number | null;
+}
+
+function median(values: number[]): number | null {
+  if (values.length === 0) return null;
+  const s = [...values].sort((a, b) => a - b);
+  const mid = Math.floor(s.length / 2);
+  return s.length % 2 ? s[mid] : (s[mid - 1] + s[mid]) / 2;
+}
+
 /**
- * 同じ型番の中で次に使う1本。回数が一番少ないもの、同じなら最後に充電したのが一番古いもの
- * (一度も記録がなければ最も古い扱い)。2本未満なら null。
+ * まとまりの中で次に使う1本。寿命の目安に対して使った割合(回数 ÷ 目安)が一番小さいもの、
+ * 同じなら最後に充電したのが一番古いもの(未記録が最優先)。2本未満なら null。
+ * 目安がないものは、まとまりで目安があるものの中央値を目安とみなす(全部ないなら回数の比較になる)。
  */
-export function pickNext<T extends { id: string; count: number; lastChargedAt: number | null }>(
-  list: T[],
-): string | null {
+function pickInGroup(list: NextCandidate[]): string | null {
   if (list.length < 2) return null;
-  const best = list.reduce((a, b) =>
-    b.count < a.count || (b.count === a.count && (b.lastChargedAt ?? -1) < (a.lastChargedAt ?? -1)) ? b : a,
-  );
-  return best.id;
+  const fallback = median(list.flatMap((b) => (b.maxCycles ? [b.maxCycles] : []))) ?? 1;
+  const max = (b: NextCandidate) => b.maxCycles || fallback;
+  // 割合 a.count / max(a) と b.count / max(b) を、小数の誤差が出ないよう掛け算で比べる。
+  const better = (a: NextCandidate, b: NextCandidate) => {
+    const diff = a.count * max(b) - b.count * max(a);
+    return diff < 0 || (diff === 0 && (a.lastChargedAt ?? -1) < (b.lastChargedAt ?? -1));
+  };
+  return list.reduce((best, b) => (better(b, best) ? b : best)).id;
+}
+
+/**
+ * 次に使う1本を、対応機器ごとに選ぶ(型番が違っても同じ機器に使えるものは一緒に比べる)。
+ * 対応機器が空のものは型番ごとに比べる(型番も空なら比べない)。
+ * 返り値は バッテリー id → そのバッテリーが次に使う1本になる機器名(型番で比べた分は "")。
+ */
+export function pickNextByDevice(batteries: NextCandidate[]): Map<string, string[]> {
+  const groups = new Map<string, { label: string; list: NextCandidate[] }>();
+  const add = (key: string, label: string, b: NextCandidate) => {
+    const g = groups.get(key) ?? { label, list: [] };
+    g.list.push(b);
+    groups.set(key, g);
+  };
+  for (const b of batteries) {
+    const devices = splitDevices(b.device);
+    for (const d of devices) add(`device:${d}`, d, b);
+    if (devices.length === 0 && b.model) add(`model:${b.model}`, "", b);
+  }
+  const result = new Map<string, string[]>();
+  for (const { label, list } of groups.values()) {
+    const id = pickInGroup(list);
+    if (id) result.set(id, [...(result.get(id) ?? []), label]);
+  }
+  return result;
 }
