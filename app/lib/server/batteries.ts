@@ -1,4 +1,4 @@
-import { and, count, desc, eq, inArray, max } from "drizzle-orm";
+import { and, count, desc, eq, inArray, isNull, max } from "drizzle-orm";
 import type { Db } from "./db";
 import { batteries, charges, users, type BatteryRow } from "./db/schema";
 import { newId } from "./invites";
@@ -155,6 +155,7 @@ export function listBatteryGroups(
 ): { model: string; batteries: BatterySummary[]; nextId: string | null }[] {
   const groups = new Map<string, BatterySummary[]>();
   for (const b of summaries(db, userId)) {
+    if (b.archivedAt !== null) continue;
     if (device && !splitDevices(b.device).includes(device)) continue;
     groups.set(b.model, [...(groups.get(b.model) ?? []), b]);
   }
@@ -222,7 +223,11 @@ export function listModels(db: Db, userId: string): string[] {
 
 /** フィルターの選択肢にする、そのユーザーのバッテリーに書かれた対応機器。 */
 export function listDevices(db: Db, userId: string): string[] {
-  const rows = db.selectDistinct({ device: batteries.device }).from(batteries).where(eq(batteries.userId, userId)).all();
+  const rows = db
+    .selectDistinct({ device: batteries.device })
+    .from(batteries)
+    .where(and(eq(batteries.userId, userId), isNull(batteries.archivedAt)))
+    .all();
   return [...new Set(rows.flatMap((r) => splitDevices(r.device)))].sort((a, b) => a.localeCompare(b, "ja"));
 }
 
@@ -247,5 +252,28 @@ export function addCharges(db: Db, userId: string, batteryIds: string[], at = Da
 /** QR ラベル用。ids があればそのうち自分のもの、なければ自分のバッテリー全部。 */
 export function listBatteriesForLabels(db: Db, userId: string, ids: string[]): BatteryRow[] {
   if (ids.length > 0) return getBatteries(db, userId, ids);
-  return db.select().from(batteries).where(eq(batteries.userId, userId)).orderBy(batteries.model, batteries.name).all();
+  return db
+    .select()
+    .from(batteries)
+    .where(and(eq(batteries.userId, userId), isNull(batteries.archivedAt)))
+    .orderBy(batteries.model, batteries.name)
+    .all();
+}
+
+/** アーカイブしたバッテリー(新しくアーカイブした順)。 */
+export function listArchived(db: Db, userId: string): BatterySummary[] {
+  return summaries(db, userId)
+    .filter((b) => b.archivedAt !== null)
+    .sort((a, b) => b.archivedAt! - a.archivedAt!);
+}
+
+/** アーカイブする / 戻す。自分のものだけ。 */
+export function setArchived(db: Db, userId: string, id: string, archived: boolean, now = Date.now()): boolean {
+  return (
+    db
+      .update(batteries)
+      .set({ archivedAt: archived ? now : null })
+      .where(and(eq(batteries.id, id), eq(batteries.userId, userId)))
+      .run().changes > 0
+  );
 }

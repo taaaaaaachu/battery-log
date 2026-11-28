@@ -1,12 +1,12 @@
 import { useEffect, useState } from "react";
 import { Link, useFetcher } from "react-router";
 import { toast } from "sonner";
-import { BatteryCharging, ListChecks, Pencil, Plus, QrCode, X } from "lucide-react";
+import { Archive, BatteryCharging, ListChecks, Pencil, Plus, QrCode, X } from "lucide-react";
 import { Button } from "~/components/ui/button";
 import { Checkbox } from "~/components/ui/checkbox";
 import { Card, CardContent, CardHeader, CardTitle } from "~/components/ui/card";
 import { LifeBadge, LifeProgress } from "~/components/life-badge";
-import { addCharge, addCharges, deleteCharge, getStaleDays, listBatteryGroups, listDevices, type BatterySummary } from "~/lib/server/batteries";
+import { addCharge, addCharges, deleteCharge, getStaleDays, listArchived, listBatteryGroups, listDevices, type BatterySummary } from "~/lib/server/batteries";
 import { cn } from "~/lib/utils";
 import { getDb } from "~/lib/server/db";
 import { currentUser } from "~/lib/server/session";
@@ -24,7 +24,7 @@ export function loader({ request, context }: Route.LoaderArgs) {
   // 消した機器が URL に残っていたら絞り込まない。
   const device = new URL(request.url).searchParams.get("device");
   const selected = device && devices.includes(device) ? device : null;
-  return { groups: listBatteryGroups(db, userId, selected ?? undefined), devices, selected, staleDays: getStaleDays(db, userId) };
+  return { groups: listBatteryGroups(db, userId, selected ?? undefined), devices, selected, staleDays: getStaleDays(db, userId), archivedCount: listArchived(db, userId).length };
 }
 
 /** 対応機器で絞り込むチップ。 */
@@ -158,7 +158,7 @@ function BatteryRow({
 }
 
 export default function Home({ loaderData }: Route.ComponentProps) {
-  const { groups, devices, selected, staleDays } = loaderData;
+  const { groups, devices, selected, staleDays, archivedCount } = loaderData;
   const undo = useFetcher();
   const onUndo = (...chargeIds: string[]) =>
     undo.submit(new URLSearchParams([["intent", "undo"], ...chargeIds.map((id) => ["chargeId", id])]), { method: "post" });
@@ -249,6 +249,16 @@ export default function Home({ loaderData }: Route.ComponentProps) {
           </Card>
         );
       })}
+
+      {archivedCount > 0 && !selecting && (
+        <div className="text-center">
+          <Button asChild variant="link" className="text-muted-foreground">
+            <Link to="/archive">
+              <Archive /> アーカイブ済み {archivedCount}本
+            </Link>
+          </Button>
+        </div>
+      )}
 
       {selecting && (
         <div className="fixed inset-x-0 bottom-0 z-10 border-t bg-background/95 backdrop-blur">

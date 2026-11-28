@@ -15,6 +15,13 @@
       "when": 1795828999246,
       "tag": "0001_stale_days",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1795829055436,
+      "tag": "0002_archive",
+      "breakpoints": true
     }
   ]
 }

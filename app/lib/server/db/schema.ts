@@ -89,6 +89,8 @@ export const batteries = sqliteTable(
     maxCycles: integer("max_cycles"),
     /** アプリで記録を始める前の充電回数。 */
     initialCount: integer("initial_count").notNull().default(0),
+    /** アーカイブした日時(寿命が来た・手放したなど)。一覧から外すが履歴は残す。null = 使用中。 */
+    archivedAt: integer("archived_at"),
     createdAt: integer("created_at").notNull(),
   },
   (t) => [index("batteries_user_idx").on(t.userId)],

@@ -8,6 +8,7 @@ export default [
     route("batteries/:id", "routes/batteries.$id.tsx"),
     route("account", "routes/account.tsx"),
     route("labels", "routes/labels.tsx"),
+    route("archive", "routes/archive.tsx"),
     route("q/:id", "routes/q.$id.tsx"),
   ]),
   route("login", "routes/login.tsx"),

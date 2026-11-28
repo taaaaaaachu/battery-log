@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { data, Form, Link, redirect } from "react-router";
-import { BatteryCharging, Copy, QrCode, Trash2 } from "lucide-react";
+import { Archive, ArchiveRestore, BatteryCharging, Copy, QrCode, Trash2 } from "lucide-react";
+import { Badge } from "~/components/ui/badge";
 import { BatteryForm } from "~/components/battery-form";
 import { LifeBadge, LifeProgress } from "~/components/life-badge";
 import { Button } from "~/components/ui/button";
@@ -18,7 +19,7 @@ import {
   AlertDialogTrigger,
 } from "~/components/ui/alert-dialog";
 import { dateTime } from "~/lib/format";
-import { addCharge, deleteBattery, deleteCharge, getBattery, listDevices, listModels, parseBatteryForm, updateBattery } from "~/lib/server/batteries";
+import { addCharge, deleteBattery, deleteCharge, getBattery, listDevices, listModels, parseBatteryForm, setArchived, updateBattery } from "~/lib/server/batteries";
 import { getDb } from "~/lib/server/db";
 import { currentUser } from "~/lib/server/session";
 import type { Route } from "./+types/batteries.$id";
@@ -53,6 +54,12 @@ export async function action({ request, params, context }: Route.ActionArgs) {
     }
     case "delete-charge":
       deleteCharge(db, user.id, String(form.get("chargeId")));
+      return null;
+    case "archive":
+      setArchived(db, user.id, params.id, true);
+      return redirect("/");
+    case "unarchive":
+      setArchived(db, user.id, params.id, false);
       return null;
     case "delete":
       deleteBattery(db, user.id, params.id);
@@ -92,6 +99,7 @@ export default function BatteryDetail({ loaderData, actionData }: Route.Componen
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-xl">
             {battery.name} <LifeBadge life={battery.life} />
+            {battery.archivedAt && <Badge variant="secondary">アーカイブ済み</Badge>}
             <Button asChild variant="outline" size="sm" className="ml-auto">
               <Link to={`/labels?id=${battery.id}`}>
                 <QrCode /> QR
@@ -159,6 +167,13 @@ export default function BatteryDetail({ loaderData, actionData }: Route.Componen
         </CardContent>
       </Card>
 
+      <div className="flex flex-wrap gap-2">
+      <Form method="post">
+        <input type="hidden" name="intent" value={battery.archivedAt ? "unarchive" : "archive"} />
+        <Button type="submit" variant="outline">
+          {battery.archivedAt ? <ArchiveRestore /> : <Archive />} {battery.archivedAt ? "アーカイブから戻す" : "アーカイブ"}
+        </Button>
+      </Form>
       <AlertDialog>
         <AlertDialogTrigger asChild>
           <Button variant="destructive">
@@ -181,6 +196,7 @@ export default function BatteryDetail({ loaderData, actionData }: Route.Componen
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+      </div>
     </div>
   );
 }

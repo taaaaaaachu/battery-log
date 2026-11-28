@@ -15,6 +15,9 @@ import {
   getBattery,
   listBatteryGroups,
   listDevices,
+  listArchived,
+  listBatteriesForLabels,
+  setArchived,
   parseBatteryForm,
   updateBattery,
   type BatteryInput,
@@ -175,5 +178,23 @@ describe("まとめて充電", () => {
     expect(getBattery(db, "alice", a)!.battery).toMatchObject({ count: 1, lastChargedAt: 5000 });
     expect(getBattery(db, "alice", b)!.battery).toMatchObject({ count: 1, lastChargedAt: 5000 });
     expect(getBattery(db, "bob", c)!.battery.count).toBe(0);
+  });
+});
+
+describe("アーカイブ", () => {
+  it("一覧・機器の選択肢・ラベルの全件から外れ、アーカイブの一覧に出る。戻せる。他人のものは触れない", () => {
+    const a = createBattery(db, "alice", input({ name: "現役", device: "α7C" }));
+    const b = createBattery(db, "alice", input({ name: "引退", device: "旧機" }));
+    expect(setArchived(db, "bob", b, true)).toBe(false);
+    expect(setArchived(db, "alice", b, true)).toBe(true);
+    expect(listBatteryGroups(db, "alice").flatMap((g) => g.batteries.map((x) => x.name))).toEqual(["現役"]);
+    expect(listDevices(db, "alice")).toEqual(["α7C"]);
+    expect(listBatteriesForLabels(db, "alice", []).map((x) => x.id)).toEqual([a]);
+    expect(listArchived(db, "alice").map((x) => x.name)).toEqual(["引退"]);
+    // 履歴は残り、詳細は見られる。
+    expect(getBattery(db, "alice", b)).not.toBeNull();
+    setArchived(db, "alice", b, false);
+    expect(listArchived(db, "alice")).toEqual([]);
+    expect(listBatteryGroups(db, "alice").flatMap((g) => g.batteries)).toHaveLength(2);
   });
 });
