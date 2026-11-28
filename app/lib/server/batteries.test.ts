@@ -7,6 +7,7 @@ import {
   bulkUpdateBatteries,
   commonValues,
   getBatteries,
+  mixedValueTexts,
   createBattery,
   deleteBattery,
   deleteCharge,
@@ -92,6 +93,11 @@ describe("一括編集", () => {
     const b = createBattery(db, "alice", input({ name: "2号", maxCycles: 500, note: "互換" }));
     const common = commonValues(getBatteries(db, "alice", [a, b]));
     expect(common).toEqual({ model: "NP-FZ100", device: "α7IV", purchasedOn: null, maxCycles: 500, initialCount: 0 });
+  });
+
+  it("ばらばらの項目は値を重複なしで並べ、空は「なし」と出す", () => {
+    const rows = [input({ note: "純正", maxCycles: 500 }), input({ note: "", maxCycles: null }), input({ note: "純正", maxCycles: 500 })];
+    expect(mixedValueTexts(rows)).toEqual({ note: "純正 | なし", maxCycles: "500 | なし" });
   });
 
   it("共通の項目だけ書き換え、ばらばらの項目は送られても変えない", () => {

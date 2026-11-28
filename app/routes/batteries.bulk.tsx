@@ -1,8 +1,7 @@
 import { data, Link, redirect } from "react-router";
 import { BatteryForm } from "~/components/battery-form";
 import { Badge } from "~/components/ui/badge";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "~/components/ui/card";
-import { bulkUpdateBatteries, commonValues, getBatteries, listModels } from "~/lib/server/batteries";
+import { bulkUpdateBatteries, commonValues, getBatteries, listModels, mixedValueTexts } from "~/lib/server/batteries";
 import { getDb } from "~/lib/server/db";
 import { currentUser } from "~/lib/server/session";
 import type { Route } from "./+types/batteries.bulk";
@@ -20,6 +19,7 @@ export function loader({ request, context }: Route.LoaderArgs) {
   return {
     batteries: rows.map((b) => ({ id: b.id, name: b.name })),
     common: commonValues(rows),
+    mixed: mixedValueTexts(rows),
     models: listModels(db, userId),
   };
 }
@@ -31,26 +31,18 @@ export async function action({ request, context }: Route.ActionArgs) {
 }
 
 export default function BulkEdit({ loaderData, actionData }: Route.ComponentProps) {
-  const { batteries, common, models } = loaderData;
+  const { batteries, common, mixed, models } = loaderData;
   return (
     <div className="space-y-4">
       <h1 className="text-xl font-semibold">{batteries.length}本をまとめて編集</h1>
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base">対象</CardTitle>
-          <CardDescription>
-            全部で同じ値の項目だけ編集できます。名前は1本ずつ詳細画面で変えてください。
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="flex flex-wrap gap-1.5">
-          {batteries.map((b) => (
-            <Badge key={b.id} variant="secondary" asChild>
-              <Link to={`/batteries/${b.id}`}>{b.name}</Link>
-            </Badge>
-          ))}
-        </CardContent>
-      </Card>
-      <BatteryForm bulk values={common} models={models} error={actionData?.error} submitLabel="まとめて保存" />
+      <div className="flex flex-wrap gap-1.5">
+        {batteries.map((b) => (
+          <Badge key={b.id} variant="secondary" asChild>
+            <Link to={`/batteries/${b.id}`}>{b.name}</Link>
+          </Badge>
+        ))}
+      </div>
+      <BatteryForm bulk values={common} mixed={mixed} models={models} error={actionData?.error} submitLabel="まとめて保存" />
     </div>
   );
 }

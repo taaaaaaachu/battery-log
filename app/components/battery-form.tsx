@@ -15,12 +15,11 @@ interface Values {
   initialCount: number;
 }
 
-const MIXED_PLACEHOLDER = "バッテリーごとに違うため編集できません";
-
 /**
  * バッテリーの追加・編集フォーム。models は入力候補(既存の型番)。
- * bulk なら一括編集用: 名前を出さず、values に無い項目(値がばらばら)は編集できなくする。
- * 無効にした入力欄は送信されないので、サーバーは送られた項目だけを書き換える。
+ * bulk なら一括編集用: 名前を出さず、values に無い項目(値がばらばら)は読み取り専用にして
+ * mixed の表示用テキストを見せる。読み取り専用の欄は name を持たないので送信されず、
+ * サーバーは送られた項目だけを書き換える。
  */
 export function BatteryForm({
   values,
@@ -28,19 +27,22 @@ export function BatteryForm({
   error,
   submitLabel,
   bulk = false,
+  mixed: mixedText = {},
 }: {
   values?: Partial<Values>;
   models: string[];
   error?: string;
   submitLabel: string;
   bulk?: boolean;
+  /** 一括編集で値がばらばらの項目の表示用テキスト。 */
+  mixed?: Partial<Record<keyof Values, string>>;
 }) {
   const navigation = useNavigation();
   const mixed = (k: keyof Values) => bulk && !(values && k in values);
-  // 値がばらばらの項目は空欄・無効にし、なぜ触れないかを placeholder で伝える。
+  // 値がばらばらの項目は読み取り専用にし、それぞれの値を並べて見せる。
   const field = (k: keyof Values, fallback: string | number = "", placeholder?: string) =>
     mixed(k)
-      ? { id: k, name: k, disabled: true, defaultValue: "", placeholder: MIXED_PLACEHOLDER }
+      ? { id: k, readOnly: true, value: mixedText[k] ?? "", className: "bg-muted text-muted-foreground focus-visible:ring-0" }
       : { id: k, name: k, defaultValue: values?.[k] ?? fallback, placeholder };
 
   return (
@@ -70,7 +72,7 @@ export function BatteryForm({
         <div className="space-y-1.5">
           <Label htmlFor="device">対応機器</Label>
           <Input {...field("device", "", "例: α7 IV, α7C")} maxLength={200} />
-          <p className="text-xs text-muted-foreground">複数あるときはカンマ区切り</p>
+          {!mixed("device") && <p className="text-xs text-muted-foreground">複数あるときはカンマ区切り</p>}
         </div>
       </div>
       <div className="grid grid-cols-2 gap-3">

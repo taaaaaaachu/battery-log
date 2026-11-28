@@ -206,3 +206,14 @@ export function listDevices(db: Db, userId: string): string[] {
   const rows = db.selectDistinct({ device: batteries.device }).from(batteries).where(eq(batteries.userId, userId)).all();
   return [...new Set(rows.flatMap((r) => splitDevices(r.device)))].sort((a, b) => a.localeCompare(b, "ja"));
 }
+
+/** 一括編集で値がばらばらの項目について、出てくる値を「 / 」でつないだ表示用テキスト。空は「なし」。 */
+export function mixedValueTexts(rows: BatteryInput[]): Partial<Record<BatteryField, string>> {
+  const common = commonValues(rows);
+  const out: Partial<Record<BatteryField, string>> = {};
+  for (const f of BULK_FIELDS) {
+    if (f in common) continue;
+    out[f] = [...new Set(rows.map((r) => (r[f] === null || r[f] === "" ? "なし" : String(r[f]))))].join(" | ");
+  }
+  return out;
+}
