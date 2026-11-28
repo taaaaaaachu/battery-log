@@ -10,7 +10,8 @@ import { addCharge, addCharges, deleteCharge, getStaleDays, listArchived, listBa
 import { cn } from "~/lib/utils";
 import { getDb } from "~/lib/server/db";
 import { currentUser } from "~/lib/server/session";
-import { relativeDate } from "~/lib/format";
+import { dateTime, relativeDate } from "~/lib/format";
+import { confirmPending, discardPending, listPending } from "~/lib/server/scan";
 import { Badge } from "~/components/ui/badge";
 import { splitDevices } from "~/lib/devices";
 import type { Route } from "./+types/home";
@@ -24,7 +25,7 @@ export function loader({ request, context }: Route.LoaderArgs) {
   // 消した機器が URL に残っていたら絞り込まない。
   const device = new URL(request.url).searchParams.get("device");
   const selected = device && devices.includes(device) ? device : null;
-  return { groups: listBatteryGroups(db, userId, selected ?? undefined), devices, selected, staleDays: getStaleDays(db, userId), archivedCount: listArchived(db, userId).length };
+  return { groups: listBatteryGroups(db, userId, selected ?? undefined), devices, selected, staleDays: getStaleDays(db, userId), archivedCount: listArchived(db, userId).length, pending: listPending(db, userId) };
 }
 
 /** 対応機器で絞り込むチップ。 */
@@ -64,6 +65,12 @@ export async function action({ request, context }: Route.ActionArgs) {
   }
   if (form.get("intent") === "charge-many") {
     return { chargeIds: addCharges(db, user.id, form.getAll("batteryId").map(String)) };
+  }
+  if (form.get("intent") === "pending-confirm" || form.get("intent") === "pending-discard") {
+    const ids = form.getAll("pendingId").map(String);
+    if (form.get("intent") === "pending-confirm") confirmPending(db, user.id, ids);
+    else discardPending(db, user.id, ids);
+    return null;
   }
   if (form.get("intent") === "undo") {
     // まとめて充電の取り消しでは chargeId が複数来る。
@@ -157,8 +164,52 @@ function BatteryRow({
   );
 }
 
+/** ログインしていないときに QR で記録された分。確定(充電の記録にする)か破棄を選ぶ。 */
+function PendingScans({ pending }: { pending: { id: string; scannedAt: number; name: string }[] }) {
+  const fetcher = useFetcher();
+  if (pending.length === 0) return null;
+  const busy = fetcher.state !== "idle";
+  const send = (intent: string, ids: string[]) =>
+    fetcher.submit(new URLSearchParams([["intent", intent], ...ids.map((id) => ["pendingId", id])]), { method: "post" });
+  const all = pending.map((p) => p.id);
+  return (
+    <Card className="gap-3 border-sky-600/40">
+      <CardHeader>
+        <CardTitle className="text-base">未ログイン時の記録が {pending.length} 件あります</CardTitle>
+      </CardHeader>
+      <CardContent className="space-y-3">
+        <ul className="divide-y text-sm">
+          {pending.map((p) => (
+            <li key={p.id} className="flex items-center gap-2 py-2">
+              <span className="min-w-0 flex-1 truncate">
+                <span className="font-medium">{p.name}</span> <span className="text-muted-foreground">{dateTime(p.scannedAt)}</span>
+              </span>
+              <Button size="sm" variant="outline" disabled={busy} onClick={() => send("pending-confirm", [p.id])}>
+                確定
+              </Button>
+              <Button size="sm" variant="ghost" disabled={busy} onClick={() => send("pending-discard", [p.id])}>
+                破棄
+              </Button>
+            </li>
+          ))}
+        </ul>
+        {pending.length > 1 && (
+          <div className="flex gap-2">
+            <Button size="sm" disabled={busy} onClick={() => send("pending-confirm", all)}>
+              すべて確定
+            </Button>
+            <Button size="sm" variant="outline" disabled={busy} onClick={() => send("pending-discard", all)}>
+              すべて破棄
+            </Button>
+          </div>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
+
 export default function Home({ loaderData }: Route.ComponentProps) {
-  const { groups, devices, selected, staleDays, archivedCount } = loaderData;
+  const { groups, devices, selected, staleDays, archivedCount, pending } = loaderData;
   const undo = useFetcher();
   const onUndo = (...chargeIds: string[]) =>
     undo.submit(new URLSearchParams([["intent", "undo"], ...chargeIds.map((id) => ["chargeId", id])]), { method: "post" });
@@ -209,6 +260,8 @@ export default function Home({ loaderData }: Route.ComponentProps) {
           )}
         </div>
       </div>
+
+      <PendingScans pending={pending} />
 
       <DeviceFilter devices={devices} selected={selected} />
 

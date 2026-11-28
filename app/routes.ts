@@ -9,8 +9,9 @@ export default [
     route("account", "routes/account.tsx"),
     route("labels", "routes/labels.tsx"),
     route("archive", "routes/archive.tsx"),
-    route("q/:id", "routes/q.$id.tsx"),
   ]),
+  // QR を読んだときの画面。ログインしていなくても開ける。
+  route("q/:id", "routes/q.$id.tsx"),
   route("login", "routes/login.tsx"),
   route("register", "routes/register.tsx"),
   route("logout", "routes/logout.ts"),

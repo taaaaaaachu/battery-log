@@ -113,3 +113,19 @@ export type UserRow = typeof users.$inferSelect;
 export type PasskeyRow = typeof passkeys.$inferSelect;
 export type InviteRow = typeof invites.$inferSelect;
 export type BatteryRow = typeof batteries.$inferSelect;
+
+/**
+ * ログインしていない人(または持ち主以外)が QR を読んだときの仮の記録。
+ * 持ち主が次にログインしたとき、確定(charges へ移す)するか破棄するかを選ぶ。
+ */
+export const pendingCharges = sqliteTable(
+  "pending_charges",
+  {
+    id: text("id").primaryKey(),
+    batteryId: text("battery_id")
+      .notNull()
+      .references(() => batteries.id, { onDelete: "cascade" }),
+    scannedAt: integer("scanned_at").notNull(),
+  },
+  (t) => [index("pending_charges_battery_idx").on(t.batteryId, t.scannedAt)],
+);
