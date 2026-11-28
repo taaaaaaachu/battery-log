@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { createTestDb, type Db } from "./db";
+import type { Db } from "./db";
+import { createTestDb } from "./db/test-db";
 import { users } from "./db/schema";
 import { createBattery, getBattery, regenerateQrToken, setQrEnabled } from "./batteries";
 import { cancelPending, confirmPending, discardPending, listPending, recordScan, SCAN_WINDOW_MS } from "./scan";

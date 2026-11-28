@@ -23,7 +23,7 @@ pnpm test
 pnpm typecheck
 ```
 
-スキーマ(`app/lib/server/db/schema.ts`)を変えたら `pnpm db:generate` でマイグレーションを作ります。
+スキーマ(`app/lib/server/db/schema.ts`)を変えたら `pnpm db:generate` でマイグレーションを作り、`pnpm db:migrate` で開発用の DB に当てます(`pnpm dev` の起動時にも当たります)。
 アイコン(`public/icon.svg`・`icon-maskable.svg`)を変えたら `node scripts/generate-icons.js`。
 
 ## デプロイ

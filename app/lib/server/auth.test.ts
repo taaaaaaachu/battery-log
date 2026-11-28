@@ -1,5 +1,6 @@
 import { describe, expect, it, beforeEach } from "vitest";
-import { createTestDb, type Db } from "./db";
+import type { Db } from "./db";
+import { createTestDb } from "./db/test-db";
 import { sessions, passkeys } from "./db/schema";
 import { createSession, hashPassword, validateSessionToken, verifyCredentials, invalidateSession, isRecentlyVerified } from "./auth";
 import { isAuthRateLimited, recordAuthFailure, resetUserAuthRateLimit } from "./authRateLimit";
