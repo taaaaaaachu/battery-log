@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { data, Form, Link, redirect, useNavigation } from "react-router";
+import { data, Form, Link, redirect, useNavigation, useSearchParams } from "react-router";
 import { KeyRound } from "lucide-react";
 import { Button } from "~/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "~/components/ui/card";
@@ -14,12 +14,13 @@ import { getDb } from "~/lib/server/db";
 import { clientIp } from "~/lib/server/http";
 import { countUsers } from "~/lib/server/invites";
 import { logIn, userContext } from "~/lib/server/session";
+import { safeNext } from "~/lib/safe-next";
 import type { Route } from "./+types/login";
 
 export const meta = () => [{ title: "ログイン | Battery Log" }];
 
-export function loader({ context }: Route.LoaderArgs) {
-  if (context.get(userContext)) throw redirect("/");
+export function loader({ request, context }: Route.LoaderArgs) {
+  if (context.get(userContext)) throw redirect(safeNext(new URL(request.url).searchParams.get("next")));
   // まだ誰も登録していなければ、最初の登録へ案内する。
   if (countUsers(getDb()) === 0) throw redirect("/register");
   return null;
@@ -40,10 +41,11 @@ export async function action({ request }: Route.ActionArgs) {
     return failed();
   }
   resetUserAuthRateLimit(user.username, db);
-  return logIn(db, request, user.id);
+  return logIn(db, request, user.id, safeNext(new URL(request.url).searchParams.get("next")));
 }
 
 export default function Login({ actionData }: Route.ComponentProps) {
+  const [params] = useSearchParams();
   const navigation = useNavigation();
   const [passkeyError, setPasskeyError] = useState<string | null>(null);
   const error = passkeyError ?? actionData?.error;
@@ -52,7 +54,7 @@ export default function Login({ actionData }: Route.ComponentProps) {
     setPasskeyError(null);
     try {
       await loginWithPasskey();
-      location.href = "/";
+      location.href = safeNext(params.get("next"));
     } catch (err) {
       if (!isPasskeyCancel(err)) setPasskeyError((err as Error).message);
     }

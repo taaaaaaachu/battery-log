@@ -233,3 +233,9 @@ export function mixedValueTexts(rows: BatteryInput[]): Partial<Record<BatteryFie
 export function addCharges(db: Db, userId: string, batteryIds: string[], at = Date.now()): string[] {
   return db.transaction(() => batteryIds.map((id) => addCharge(db, userId, id, at)).filter((id): id is string => id !== null));
 }
+
+/** QR ラベル用。ids があればそのうち自分のもの、なければ自分のバッテリー全部。 */
+export function listBatteriesForLabels(db: Db, userId: string, ids: string[]): BatteryRow[] {
+  if (ids.length > 0) return getBatteries(db, userId, ids);
+  return db.select().from(batteries).where(eq(batteries.userId, userId)).orderBy(batteries.model, batteries.name).all();
+}

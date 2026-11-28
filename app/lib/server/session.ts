@@ -41,9 +41,12 @@ export const sessionMiddleware: MiddlewareFunction<Response> = async ({ request,
   return response;
 };
 
-/** ログイン必須のレイアウトで使うミドルウェア。未ログインなら /login へ。 */
-export const requireUserMiddleware: MiddlewareFunction<Response> = async ({ context }) => {
-  if (!context.get(userContext)) throw redirect("/login");
+/** ログイン必須のレイアウトで使うミドルウェア。未ログインなら、開こうとしていた画面を next に付けて /login へ。 */
+export const requireUserMiddleware: MiddlewareFunction<Response> = async ({ request, context }) => {
+  if (context.get(userContext)) return;
+  const url = new URL(request.url);
+  const here = url.pathname + url.search;
+  throw redirect(here === "/" ? "/login" : `/login?next=${encodeURIComponent(here)}`);
 };
 
 /** loader/action からログイン中のユーザーを取り出す(requireUserMiddleware の下で使う)。 */

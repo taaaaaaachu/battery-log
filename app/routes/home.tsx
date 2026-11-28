@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useFetcher } from "react-router";
 import { toast } from "sonner";
-import { BatteryCharging, ListChecks, Pencil, Plus, X } from "lucide-react";
+import { BatteryCharging, ListChecks, Pencil, Plus, QrCode, X } from "lucide-react";
 import { Button } from "~/components/ui/button";
 import { Checkbox } from "~/components/ui/checkbox";
 import { Card, CardContent, CardHeader, CardTitle } from "~/components/ui/card";
@@ -265,6 +265,17 @@ export default function Home({ loaderData }: Route.ComponentProps) {
             ) : (
               <Button variant="outline" disabled>
                 <Pencil /> 編集
+              </Button>
+            )}
+            {chosen.length > 0 ? (
+              <Button asChild variant="outline">
+                <Link to={`/labels?${idQuery}`}>
+                  <QrCode /> QR
+                </Link>
+              </Button>
+            ) : (
+              <Button variant="outline" disabled>
+                <QrCode /> QR
               </Button>
             )}
           </div>
