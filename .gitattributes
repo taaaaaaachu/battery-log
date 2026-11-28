@@ -1,2 +1,3 @@
-# シェルスクリプトは必ず LF(CRLF だと Linux コンテナで shebang が壊れる)。
-*.sh text eol=lf
+# 作業コピーも LF にそろえる(Biome の整形は LF。Windows で CRLF になると pnpm lint が整形の差分として報告する)。
+* text=auto eol=lf
+*.png binary

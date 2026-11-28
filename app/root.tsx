@@ -1,16 +1,9 @@
-import {
-  isRouteErrorResponse,
-  Links,
-  Meta,
-  Outlet,
-  Scripts,
-  ScrollRestoration,
-} from "react-router";
 import { useEffect } from "react";
+import { isRouteErrorResponse, Links, Meta, Outlet, Scripts, ScrollRestoration } from "react-router";
 
 import type { Route } from "./+types/root";
-import { sessionMiddleware } from "./lib/server/session";
 import { Toaster } from "./components/ui/sonner";
+import { sessionMiddleware } from "./lib/server/session";
 import "./app.css";
 
 export const middleware: Route.MiddlewareFunction[] = [sessionMiddleware];
@@ -62,7 +55,12 @@ export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
   if (isRouteErrorResponse(error)) {
     message = String(error.status);
     // ルートが throw した Response の本文(日本語のメッセージ)をそのまま見せる。
-    details = typeof error.data === "string" && error.data ? error.data : error.status === 404 ? "ページが見つかりません。" : details;
+    details =
+      typeof error.data === "string" && error.data
+        ? error.data
+        : error.status === 404
+          ? "ページが見つかりません。"
+          : details;
   } else if (import.meta.env.DEV && error && error instanceof Error) {
     details = error.message;
     stack = error.stack;
@@ -72,7 +70,9 @@ export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
     <main className="mx-auto max-w-2xl space-y-2 p-4 pt-16">
       <h1 className="text-2xl font-semibold">{message}</h1>
       <p>{details}</p>
-      <a href="/" className="text-sm underline">トップへ戻る</a>
+      <a href="/" className="text-sm underline">
+        トップへ戻る
+      </a>
       {stack && (
         <pre className="w-full overflow-x-auto p-4 text-xs">
           <code>{stack}</code>

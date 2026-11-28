@@ -1,6 +1,6 @@
+import { Archive, ListChecks, Plus, X } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router";
-import { Archive, ListChecks, Plus, X } from "lucide-react";
 import { BatteryRow, SelectableRow } from "~/components/battery-row";
 import { DeviceFilter } from "~/components/device-filter";
 import { PendingScans } from "~/components/pending-scans";
@@ -103,7 +103,9 @@ export default function Home({ loaderData }: Route.ComponentProps) {
       {groups.length === 0 && (
         <Card>
           <CardContent className="py-10 text-center text-muted-foreground">
-            {selected ? `${selected} に対応するバッテリーはありません。` : "まだバッテリーがありません。「追加」から登録してください。"}
+            {selected
+              ? `${selected} に対応するバッテリーはありません。`
+              : "まだバッテリーがありません。「追加」から登録してください。"}
           </CardContent>
         </Card>
       )}
@@ -128,7 +130,12 @@ export default function Home({ loaderData }: Route.ComponentProps) {
             <CardContent className="divide-y">
               {g.batteries.map((b) =>
                 selecting ? (
-                  <SelectableRow key={b.id} battery={b} checked={picked.has(b.id)} onToggle={() => toggle([b.id], !picked.has(b.id))} />
+                  <SelectableRow
+                    key={b.id}
+                    battery={b}
+                    checked={picked.has(b.id)}
+                    onToggle={() => toggle([b.id], !picked.has(b.id))}
+                  />
                 ) : (
                   <BatteryRow key={b.id} battery={b} isNext={b.id === g.nextId} />
                 ),
@@ -149,7 +156,11 @@ export default function Home({ loaderData }: Route.ComponentProps) {
       )}
 
       {selecting && (
-        <SelectionBar ids={chosen} charging={charging} onCharge={() => charge(chosen, `${chosen.length}本の充電を記録しました`)} />
+        <SelectionBar
+          ids={chosen}
+          charging={charging}
+          onCharge={() => charge(chosen, `${chosen.length}本の充電を記録しました`)}
+        />
       )}
     </div>
   );

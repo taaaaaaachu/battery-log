@@ -44,8 +44,19 @@ export default function NewBattery({ loaderData, actionData }: Route.ComponentPr
   return (
     <div className="space-y-4">
       <h1 className="text-xl font-semibold">{copyOf ? "バッテリーを複製" : "バッテリーを追加"}</h1>
-      {copyOf && <p className="text-sm text-muted-foreground">{copyOf} の内容を入れてあります。名前などを確かめて追加してください。</p>}
-      <BatteryForm key={copyOf ?? "new"} values={values} models={models} devices={devices} error={actionData?.error} submitLabel="追加" />
+      {copyOf && (
+        <p className="text-sm text-muted-foreground">
+          {copyOf} の内容を入れてあります。名前などを確かめて追加してください。
+        </p>
+      )}
+      <BatteryForm
+        key={copyOf ?? "new"}
+        values={values}
+        models={models}
+        devices={devices}
+        error={actionData?.error}
+        submitLabel="追加"
+      />
     </div>
   );
 }

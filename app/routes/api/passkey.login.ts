@@ -1,7 +1,7 @@
+import { createSession } from "~/lib/server/auth";
 import { getDb } from "~/lib/server/db";
 import { jsonError } from "~/lib/server/http";
 import { sessionCookie } from "~/lib/server/session";
-import { createSession } from "~/lib/server/auth";
 import { takeChallenge, verifyAuthentication } from "~/lib/server/webauthn";
 import type { Route } from "./+types/passkey.login";
 

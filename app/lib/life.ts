@@ -21,7 +21,9 @@ export function isStale(lastChargedAt: number | null, createdAt: number, staleDa
  * 同じ型番の中で次に使う1本。回数が一番少ないもの、同じなら最後に充電したのが一番古いもの
  * (一度も記録がなければ最も古い扱い)。2本未満なら null。
  */
-export function pickNext<T extends { id: string; count: number; lastChargedAt: number | null }>(list: T[]): string | null {
+export function pickNext<T extends { id: string; count: number; lastChargedAt: number | null }>(
+  list: T[],
+): string | null {
   if (list.length < 2) return null;
   const best = list.reduce((a, b) =>
     b.count < a.count || (b.count === a.count && (b.lastChargedAt ?? -1) < (a.lastChargedAt ?? -1)) ? b : a,

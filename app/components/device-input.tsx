@@ -1,8 +1,8 @@
-import { useId, useRef, useState } from "react";
 import { X } from "lucide-react";
+import { useId, useRef, useState } from "react";
 import { Checkbox } from "~/components/ui/checkbox";
-import { cn } from "~/lib/utils";
 import { joinDevices, splitDevices, takeDevices } from "~/lib/devices";
+import { cn } from "~/lib/utils";
 
 /**
  * 対応機器の入力欄。選んだ機器をチップで並べ、フォーカスするとこれまでの機器を
@@ -115,9 +115,14 @@ export function DeviceInput({
           onMouseDown={(e) => e.preventDefault()}
           className="absolute z-20 mt-1 max-h-60 w-full overflow-y-auto rounded-md border bg-popover p-1 text-popover-foreground shadow-md"
         >
-          <p className="px-2 py-1 text-xs text-muted-foreground">, 、 / を名前に含めるときは前に \ を付けます(例: Ozmo\/360)</p>
+          <p className="px-2 py-1 text-xs text-muted-foreground">
+            , 、 / を名前に含めるときは前に \ を付けます(例: Ozmo\/360)
+          </p>
           {all.map((d) => (
-            <label key={d} className="flex cursor-pointer items-center gap-2 rounded px-2 py-1.5 text-sm hover:bg-accent">
+            <label
+              key={d}
+              className="flex cursor-pointer items-center gap-2 rounded px-2 py-1.5 text-sm hover:bg-accent"
+            >
               <Checkbox checked={selected.includes(d)} onCheckedChange={() => toggle(d)} />
               {d}
             </label>

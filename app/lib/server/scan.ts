@@ -1,8 +1,8 @@
+import { randomUUID } from "node:crypto";
 import { and, eq, inArray, max } from "drizzle-orm";
+import { addCharge } from "./batteries";
 import type { Db } from "./db";
 import { batteries, charges, pendingCharges } from "./db/schema";
-import { addCharge } from "./batteries";
-import { randomUUID } from "node:crypto";
 
 /**
  * QR を読んだときの記録。
@@ -27,7 +27,12 @@ export type ScanResult =
 export function findScanTarget(db: Db, token: string) {
   return (
     db
-      .select({ batteryId: batteries.id, name: batteries.name, userId: batteries.userId, qrEnabled: batteries.qrEnabled })
+      .select({
+        batteryId: batteries.id,
+        name: batteries.name,
+        userId: batteries.userId,
+        qrEnabled: batteries.qrEnabled,
+      })
       .from(batteries)
       .where(eq(batteries.qrToken, token))
       .get() ?? null
@@ -35,8 +40,18 @@ export function findScanTarget(db: Db, token: string) {
 }
 
 function lastActivity(db: Db, batteryId: string): number {
-  const c = db.select({ v: max(charges.chargedAt) }).from(charges).where(eq(charges.batteryId, batteryId)).get()?.v ?? 0;
-  const p = db.select({ v: max(pendingCharges.scannedAt) }).from(pendingCharges).where(eq(pendingCharges.batteryId, batteryId)).get()?.v ?? 0;
+  const c =
+    db
+      .select({ v: max(charges.chargedAt) })
+      .from(charges)
+      .where(eq(charges.batteryId, batteryId))
+      .get()?.v ?? 0;
+  const p =
+    db
+      .select({ v: max(pendingCharges.scannedAt) })
+      .from(pendingCharges)
+      .where(eq(pendingCharges.batteryId, batteryId))
+      .get()?.v ?? 0;
   return Math.max(c, p);
 }
 
@@ -59,13 +74,23 @@ export function recordScan(db: Db, viewerId: string | null, token: string, now =
 
 /** 読んだ人がその場で取り消す(仮の記録)。id は読んだ画面の URL にしか出ないので、それを知っていれば消せる。 */
 export function cancelPending(db: Db, batteryId: string, pendingId: string): boolean {
-  return db.delete(pendingCharges).where(and(eq(pendingCharges.id, pendingId), eq(pendingCharges.batteryId, batteryId))).run().changes > 0;
+  return (
+    db
+      .delete(pendingCharges)
+      .where(and(eq(pendingCharges.id, pendingId), eq(pendingCharges.batteryId, batteryId)))
+      .run().changes > 0
+  );
 }
 
 /** 持ち主の確定待ちの記録(古い順)。 */
 export function listPending(db: Db, userId: string) {
   return db
-    .select({ id: pendingCharges.id, scannedAt: pendingCharges.scannedAt, batteryId: batteries.id, name: batteries.name })
+    .select({
+      id: pendingCharges.id,
+      scannedAt: pendingCharges.scannedAt,
+      batteryId: batteries.id,
+      name: batteries.name,
+    })
     .from(pendingCharges)
     .innerJoin(batteries, eq(batteries.id, pendingCharges.batteryId))
     .where(eq(batteries.userId, userId))
@@ -83,7 +108,15 @@ export function confirmPending(db: Db, userId: string, ids: string[]): number {
   return db.transaction(() => {
     const rows = ownPending(db, userId, ids);
     for (const p of rows) addCharge(db, userId, p.batteryId, p.scannedAt);
-    if (rows.length > 0) db.delete(pendingCharges).where(inArray(pendingCharges.id, rows.map((p) => p.id))).run();
+    if (rows.length > 0)
+      db.delete(pendingCharges)
+        .where(
+          inArray(
+            pendingCharges.id,
+            rows.map((p) => p.id),
+          ),
+        )
+        .run();
     return rows.length;
   });
 }
@@ -92,5 +125,13 @@ export function confirmPending(db: Db, userId: string, ids: string[]): number {
 export function discardPending(db: Db, userId: string, ids: string[]): number {
   const rows = ownPending(db, userId, ids);
   if (rows.length === 0) return 0;
-  return db.delete(pendingCharges).where(inArray(pendingCharges.id, rows.map((p) => p.id))).run().changes;
+  return db
+    .delete(pendingCharges)
+    .where(
+      inArray(
+        pendingCharges.id,
+        rows.map((p) => p.id),
+      ),
+    )
+    .run().changes;
 }

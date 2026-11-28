@@ -1,15 +1,15 @@
+import { KeyRound } from "lucide-react";
 import { useRef, useState } from "react";
 import { data, Form, Link, redirect, useNavigation, useSearchParams } from "react-router";
-import { KeyRound } from "lucide-react";
+import { Alert, AlertDescription } from "~/components/ui/alert";
 import { Button } from "~/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "~/components/ui/card";
 import { Input } from "~/components/ui/input";
 import { Label } from "~/components/ui/label";
-import { Alert, AlertDescription } from "~/components/ui/alert";
 import { isPasskeyCancel, signupWithPasskey } from "~/lib/passkey";
 import { hashPassword, validatePassword, validateUsername } from "~/lib/server/auth";
 import { getDb } from "~/lib/server/db";
-import { countUsers, registerUser, REGISTER_ERROR_MESSAGES } from "~/lib/server/invites";
+import { countUsers, REGISTER_ERROR_MESSAGES, registerUser } from "~/lib/server/invites";
 import { logIn, userContext } from "~/lib/server/session";
 import type { Route } from "./+types/register";
 
@@ -52,7 +52,10 @@ export default function Register({ loaderData, actionData }: Route.ComponentProp
     const form = new FormData(formRef.current);
     setPasskeyError(null);
     try {
-      await signupWithPasskey({ username: String(form.get("username") ?? ""), invite: String(form.get("invite") ?? "") });
+      await signupWithPasskey({
+        username: String(form.get("username") ?? ""),
+        invite: String(form.get("invite") ?? ""),
+      });
       location.href = "/";
     } catch (err) {
       if (!isPasskeyCancel(err)) setPasskeyError((err as Error).message);
@@ -65,7 +68,9 @@ export default function Register({ loaderData, actionData }: Route.ComponentProp
         <CardHeader>
           <CardTitle className="text-xl">新規登録</CardTitle>
           <CardDescription>
-            {requireInvite ? "管理者から受け取った招待コードを入力してください" : "最初のユーザーとして登録します(管理者になります)"}
+            {requireInvite
+              ? "管理者から受け取った招待コードを入力してください"
+              : "最初のユーザーとして登録します(管理者になります)"}
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
@@ -78,12 +83,24 @@ export default function Register({ loaderData, actionData }: Route.ComponentProp
             {requireInvite && (
               <div className="space-y-1.5">
                 <Label htmlFor="invite">招待コード</Label>
-                <Input id="invite" name="invite" defaultValue={params.get("invite") ?? ""} autoComplete="off" required />
+                <Input
+                  id="invite"
+                  name="invite"
+                  defaultValue={params.get("invite") ?? ""}
+                  autoComplete="off"
+                  required
+                />
               </div>
             )}
             <div className="space-y-1.5">
               <Label htmlFor="username">ユーザー名</Label>
-              <Input id="username" name="username" autoComplete="username" defaultValue={actionData?.username} required />
+              <Input
+                id="username"
+                name="username"
+                autoComplete="username"
+                defaultValue={actionData?.username}
+                required
+              />
               <p className="text-xs text-muted-foreground">3〜32文字の英数字と _ . -</p>
             </div>
             <Button type="button" className="w-full" onClick={onPasskey}>
@@ -91,7 +108,13 @@ export default function Register({ loaderData, actionData }: Route.ComponentProp
             </Button>
             <div className="space-y-1.5 pt-2">
               <Label htmlFor="password">パスワードで登録する場合</Label>
-              <Input id="password" name="password" type="password" autoComplete="new-password" placeholder="8文字以上" />
+              <Input
+                id="password"
+                name="password"
+                type="password"
+                autoComplete="new-password"
+                placeholder="8文字以上"
+              />
             </div>
             <Button type="submit" variant="outline" className="w-full" disabled={navigation.state !== "idle"}>
               パスワードで登録
@@ -99,7 +122,10 @@ export default function Register({ loaderData, actionData }: Route.ComponentProp
           </Form>
           {requireInvite && (
             <p className="text-center text-sm text-muted-foreground">
-              登録済みの方は <Link to="/login" className="underline">ログイン</Link>
+              登録済みの方は{" "}
+              <Link to="/login" className="underline">
+                ログイン
+              </Link>
             </p>
           )}
         </CardContent>

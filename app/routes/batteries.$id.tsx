@@ -1,6 +1,6 @@
+import { Archive, ArchiveRestore, BatteryCharging, Copy, Printer, RefreshCw, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { data, Form, Link, redirect, useFetcher } from "react-router";
-import { Archive, ArchiveRestore, BatteryCharging, Copy, Printer, RefreshCw, Trash2 } from "lucide-react";
 import { BatteryForm } from "~/components/battery-form";
 import { ConfirmAction } from "~/components/confirm-action";
 import { LifeBadge, LifeProgress } from "~/components/life-badge";
@@ -11,14 +11,28 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "~/com
 import { Input } from "~/components/ui/input";
 import { Switch } from "~/components/ui/switch";
 import { dateTime } from "~/lib/format";
-import { publicOrigin } from "~/lib/server/http";
-import { cn } from "~/lib/utils";
-import { addCharge, deleteBattery, deleteCharge, getBattery, listDevices, listModels, parseBatteryForm, regenerateQrToken, setArchived, setQrEnabled, updateBattery } from "~/lib/server/batteries";
+import {
+  addCharge,
+  deleteBattery,
+  deleteCharge,
+  getBattery,
+  listDevices,
+  listModels,
+  parseBatteryForm,
+  regenerateQrToken,
+  setArchived,
+  setQrEnabled,
+  updateBattery,
+} from "~/lib/server/batteries";
 import { getDb } from "~/lib/server/db";
+import { publicOrigin } from "~/lib/server/http";
 import { currentUser } from "~/lib/server/session";
+import { cn } from "~/lib/utils";
 import type { Route } from "./+types/batteries.$id";
 
-export const meta = ({ loaderData }: Route.MetaArgs) => [{ title: `${loaderData?.battery.name ?? "バッテリー"} | Battery Log` }];
+export const meta = ({ loaderData }: Route.MetaArgs) => [
+  { title: `${loaderData?.battery.name ?? "バッテリー"} | Battery Log` },
+];
 
 export function loader({ request, params, context }: Route.LoaderArgs) {
   const user = currentUser(context);
@@ -47,7 +61,8 @@ export async function action({ request, params, context }: Route.ActionArgs) {
     case "charge": {
       // 日時はブラウザのタイムゾーンで解釈した epoch ミリ秒で受け取る。
       const at = Number(form.get("at"));
-      if (!Number.isFinite(at) || at <= 0 || at > Date.now() + 60_000) return data({ error: "日時が正しくありません。" }, { status: 400 });
+      if (!Number.isFinite(at) || at <= 0 || at > Date.now() + 60_000)
+        return data({ error: "日時が正しくありません。" }, { status: 400 });
       addCharge(db, user.id, params.id, at);
       return null;
     }
@@ -86,7 +101,14 @@ function AddChargeForm() {
     <Form method="post" className="flex gap-2">
       <input type="hidden" name="intent" value="charge" />
       <input type="hidden" name="at" value={new Date(local).getTime() || ""} />
-      <Input type="datetime-local" value={local} onChange={(e) => setLocal(e.target.value)} max={nowLocal()} className="w-fit" required />
+      <Input
+        type="datetime-local"
+        value={local}
+        onChange={(e) => setLocal(e.target.value)}
+        max={nowLocal()}
+        className="w-fit"
+        required
+      />
       <Button type="submit" variant="outline">
         <BatteryCharging /> この日時で記録
       </Button>
@@ -100,7 +122,10 @@ function QrToggle({ enabled }: { enabled: boolean }) {
   const shown = fetcher.formData ? fetcher.formData.get("enabled") === "true" : enabled;
   return (
     <label className="flex items-center gap-3 text-sm font-medium">
-      <Switch checked={shown} onCheckedChange={(on) => fetcher.submit({ intent: "qr", enabled: String(on) }, { method: "post" })} />
+      <Switch
+        checked={shown}
+        onCheckedChange={(on) => fetcher.submit({ intent: "qr", enabled: String(on) }, { method: "post" })}
+      />
       QR コードで記録できるようにする
     </label>
   );
@@ -155,7 +180,9 @@ export default function BatteryDetail({ loaderData, actionData }: Route.Componen
           <ul className="divide-y">
             {history.map((h, i) => (
               <li key={h.id} className="flex items-center gap-3 py-2 text-sm">
-                <span className="w-12 text-right text-muted-foreground tabular-nums">{battery.initialCount + recorded - i} 回目</span>
+                <span className="w-12 text-right text-muted-foreground tabular-nums">
+                  {battery.initialCount + recorded - i} 回目
+                </span>
                 <span className="flex-1">{dateTime(h.chargedAt)}</span>
                 <Form method="post">
                   <input type="hidden" name="intent" value="delete-charge" />
@@ -220,7 +247,8 @@ export default function BatteryDetail({ loaderData, actionData }: Route.Componen
         <Form method="post">
           <input type="hidden" name="intent" value={battery.archivedAt ? "unarchive" : "archive"} />
           <Button type="submit" variant="outline">
-            {battery.archivedAt ? <ArchiveRestore /> : <Archive />} {battery.archivedAt ? "アーカイブから戻す" : "アーカイブ"}
+            {battery.archivedAt ? <ArchiveRestore /> : <Archive />}{" "}
+            {battery.archivedAt ? "アーカイブから戻す" : "アーカイブ"}
           </Button>
         </Form>
         <ConfirmAction

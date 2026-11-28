@@ -1,7 +1,14 @@
 import { data, Link, redirect } from "react-router";
 import { BatteryForm } from "~/components/battery-form";
 import { Badge } from "~/components/ui/badge";
-import { bulkUpdateBatteries, commonValues, getBatteries, listDevices, listModels, mixedValueTexts } from "~/lib/server/batteries";
+import {
+  bulkUpdateBatteries,
+  commonValues,
+  getBatteries,
+  listDevices,
+  listModels,
+  mixedValueTexts,
+} from "~/lib/server/batteries";
 import { getDb } from "~/lib/server/db";
 import { currentUser } from "~/lib/server/session";
 import type { Route } from "./+types/batteries.bulk";
@@ -45,7 +52,15 @@ export default function BulkEdit({ loaderData, actionData }: Route.ComponentProp
           </Badge>
         ))}
       </div>
-      <BatteryForm bulk values={common} mixed={mixed} models={models} devices={devices} error={actionData?.error} submitLabel="まとめて保存" />
+      <BatteryForm
+        bulk
+        values={common}
+        mixed={mixed}
+        models={models}
+        devices={devices}
+        error={actionData?.error}
+        submitLabel="まとめて保存"
+      />
     </div>
   );
 }

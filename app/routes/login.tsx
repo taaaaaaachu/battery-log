@@ -1,20 +1,20 @@
+import { KeyRound } from "lucide-react";
 import { useState } from "react";
 import { data, Form, Link, redirect, useNavigation, useSearchParams } from "react-router";
-import { KeyRound } from "lucide-react";
+import { Alert, AlertDescription } from "~/components/ui/alert";
 import { Button } from "~/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "~/components/ui/card";
 import { Input } from "~/components/ui/input";
 import { Label } from "~/components/ui/label";
-import { Alert, AlertDescription } from "~/components/ui/alert";
 import { Separator } from "~/components/ui/separator";
 import { isPasskeyCancel, loginWithPasskey } from "~/lib/passkey";
+import { safeNext } from "~/lib/safe-next";
 import { verifyCredentials } from "~/lib/server/auth";
 import { isAuthRateLimited, recordAuthFailure, resetUserAuthRateLimit } from "~/lib/server/authRateLimit";
 import { getDb } from "~/lib/server/db";
 import { clientIp } from "~/lib/server/http";
 import { countUsers } from "~/lib/server/invites";
 import { logIn, userContext } from "~/lib/server/session";
-import { safeNext } from "~/lib/safe-next";
 import type { Route } from "./+types/login";
 
 export const meta = () => [{ title: "ログイン | Battery Log" }];
@@ -82,7 +82,13 @@ export default function Login({ actionData }: Route.ComponentProps) {
           <Form method="post" className="space-y-3">
             <div className="space-y-1.5">
               <Label htmlFor="username">ユーザー名</Label>
-              <Input id="username" name="username" autoComplete="username" defaultValue={actionData?.username} required />
+              <Input
+                id="username"
+                name="username"
+                autoComplete="username"
+                defaultValue={actionData?.username}
+                required
+              />
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="password">パスワード</Label>
@@ -93,7 +99,10 @@ export default function Login({ actionData }: Route.ComponentProps) {
             </Button>
           </Form>
           <p className="text-center text-sm text-muted-foreground">
-            招待コードをお持ちの方は <Link to="/register" className="underline">新規登録</Link>
+            招待コードをお持ちの方は{" "}
+            <Link to="/register" className="underline">
+              新規登録
+            </Link>
           </p>
         </CardContent>
       </Card>

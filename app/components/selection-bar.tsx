@@ -1,6 +1,6 @@
+import { BatteryCharging, Pencil, QrCode } from "lucide-react";
 import type { ReactNode } from "react";
 import { Link } from "react-router";
-import { BatteryCharging, Pencil, QrCode } from "lucide-react";
 import { Button } from "~/components/ui/button";
 
 /** to があればリンク、なければ押せないボタン。 */

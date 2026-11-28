@@ -1,9 +1,9 @@
+import { KeyRound, Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { data, Form, useRevalidator } from "react-router";
-import { KeyRound, Plus, Trash2 } from "lucide-react";
+import { Alert, AlertDescription } from "~/components/ui/alert";
 import { Button } from "~/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "~/components/ui/card";
-import { Alert, AlertDescription } from "~/components/ui/alert";
 import { addPasskey, isPasskeyCancel } from "~/lib/passkey";
 import { isRecentlyVerified } from "~/lib/server/auth";
 import { deletePasskey, getCredentialSummary } from "~/lib/server/credentials";
@@ -33,9 +33,11 @@ export async function action({ request, context }: Route.ActionArgs) {
   const form = await request.formData();
   switch (form.get("intent")) {
     case "delete-passkey": {
-      if (!isRecentlyVerified(user.verifiedAt)) return data({ error: "パスキーを削除するには、ログインし直してください。" }, { status: 403 });
+      if (!isRecentlyVerified(user.verifiedAt))
+        return data({ error: "パスキーを削除するには、ログインし直してください。" }, { status: 403 });
       const r = deletePasskey(db, user.id, String(form.get("id")), user.sessionId);
-      if (!r.ok && r.error === "last_credential") return data({ error: "最後のログイン方法は削除できません。" }, { status: 400 });
+      if (!r.ok && r.error === "last_credential")
+        return data({ error: "最後のログイン方法は削除できません。" }, { status: 400 });
       return null;
     }
     case "create-invite": {

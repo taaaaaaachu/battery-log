@@ -1,17 +1,17 @@
 import { randomBytes } from "node:crypto";
 import {
-  generateRegistrationOptions,
-  verifyRegistrationResponse,
-  generateAuthenticationOptions,
-  verifyAuthenticationResponse,
-  type AuthenticatorTransport,
-  type RegistrationResponseJSON,
   type AuthenticationResponseJSON,
+  type AuthenticatorTransport,
+  generateAuthenticationOptions,
+  generateRegistrationOptions,
+  type RegistrationResponseJSON,
+  verifyAuthenticationResponse,
+  verifyRegistrationResponse,
 } from "@simplewebauthn/server";
 import { COSEALG } from "@simplewebauthn/server/helpers";
+import { getPasskey, recordPasskeyUse } from "./credentials";
 import type { Db } from "./db";
 import type { PasskeyRow } from "./db/schema";
-import { getPasskey, recordPasskeyUse } from "./credentials";
 import { isSecure, publicOrigin, readCookie, serializeCookie } from "./http";
 
 /** WebAuthn(パスキー)の儀式まわり。RP ID / オリジンは公開オリジンから取る。 */

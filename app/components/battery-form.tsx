@@ -1,12 +1,11 @@
 import { Form, useNavigation } from "react-router";
+import { DeviceInput } from "~/components/device-input";
+import { Alert, AlertDescription } from "~/components/ui/alert";
 import { Button } from "~/components/ui/button";
 import { Input } from "~/components/ui/input";
 import { Label } from "~/components/ui/label";
 import { Textarea } from "~/components/ui/textarea";
-import { Alert, AlertDescription } from "~/components/ui/alert";
-import { DeviceInput } from "~/components/device-input";
 import type { BatteryInput } from "~/lib/server/batteries";
-
 
 /**
  * バッテリーの追加・編集フォーム。models・devices は入力候補(これまでの型番・対応機器)。
@@ -37,7 +36,12 @@ export function BatteryForm({
   // 値がばらばらの項目は読み取り専用にし、それぞれの値を並べて見せる。
   const field = (k: keyof BatteryInput, fallback: string | number = "", placeholder?: string) =>
     mixed(k)
-      ? { id: k, readOnly: true, value: mixedText[k] ?? "", className: "bg-muted text-muted-foreground focus-visible:ring-0" }
+      ? {
+          id: k,
+          readOnly: true,
+          value: mixedText[k] ?? "",
+          className: "bg-muted text-muted-foreground focus-visible:ring-0",
+        }
       : { id: k, name: k, defaultValue: values?.[k] ?? fallback, placeholder };
 
   return (
@@ -91,7 +95,9 @@ export function BatteryForm({
         <div className="space-y-1.5">
           <Label htmlFor="staleDays">警告までの日数</Label>
           <Input {...field("staleDays", 60)} type={mixed("staleDays") ? "text" : "number"} min={0} max={3650} />
-          {!mixed("staleDays") && <p className="text-xs text-muted-foreground">充電しないままこの日数がたつと知らせる。0 で知らせない</p>}
+          {!mixed("staleDays") && (
+            <p className="text-xs text-muted-foreground">充電しないままこの日数がたつと知らせる。0 で知らせない</p>
+          )}
         </div>
       </div>
       <div className="space-y-1.5">

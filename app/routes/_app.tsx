@@ -1,5 +1,5 @@
-import { Form, Link, Outlet } from "react-router";
 import { Battery, LogOut, UserRound } from "lucide-react";
+import { Form, Link, Outlet } from "react-router";
 import { Button } from "~/components/ui/button";
 import { currentUser, requireUserMiddleware } from "~/lib/server/session";
 import type { Route } from "./+types/_app";

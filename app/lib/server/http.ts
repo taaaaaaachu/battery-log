@@ -45,7 +45,9 @@ export function isCrossSiteWrite(request: Request): boolean {
 
 /** クライアントの IP。cloudflared 経由なら CF-Connecting-IP に入る。 */
 export function clientIp(request: Request): string {
-  return request.headers.get("cf-connecting-ip") ?? request.headers.get("x-forwarded-for")?.split(",")[0].trim() ?? "unknown";
+  return (
+    request.headers.get("cf-connecting-ip") ?? request.headers.get("x-forwarded-for")?.split(",")[0].trim() ?? "unknown"
+  );
 }
 
 /** JSON API のエラー応答(クライアントは message を表示する)。 */

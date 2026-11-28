@@ -1,9 +1,9 @@
 import { randomUUID } from "node:crypto";
 import { and, count, desc, eq, inArray, isNull, max, type SQL } from "drizzle-orm";
-import type { Db } from "./db";
-import { batteries, charges, type BatteryRow } from "./db/schema";
-import { isStale, lifeLevel, pickNext, type LifeLevel } from "../life";
 import { normalizeDevices, splitDevices } from "../devices";
+import { isStale, type LifeLevel, lifeLevel, pickNext } from "../life";
+import type { Db } from "./db";
+import { type BatteryRow, batteries, charges } from "./db/schema";
 
 /** バッテリーと充電記録の操作。すべて userId で絞り、他人のデータには触れない。 */
 
@@ -22,7 +22,16 @@ export interface BatteryInput {
 }
 
 export type BatteryField = keyof BatteryInput;
-const ALL_FIELDS: BatteryField[] = ["name", "model", "device", "purchasedOn", "note", "maxCycles", "initialCount", "staleDays"];
+const ALL_FIELDS: BatteryField[] = [
+  "name",
+  "model",
+  "device",
+  "purchasedOn",
+  "note",
+  "maxCycles",
+  "initialCount",
+  "staleDays",
+];
 /** 一括編集の対象にできる項目(名前は1本ずつ違うので外す)。 */
 export const BULK_FIELDS: BatteryField[] = ALL_FIELDS.filter((f) => f !== "name");
 
@@ -31,7 +40,8 @@ function parseFields(form: FormData, fields: BatteryField[]): Partial<BatteryInp
   const text = (k: string) => String(form.get(k) ?? "").trim();
   /** 空欄なら null。 */
   const int = (k: string) => (text(k) === "" ? null : Number(text(k)));
-  const inRange = (v: number | null, min: number, max: number) => v !== null && Number.isInteger(v) && v >= min && v <= max;
+  const inRange = (v: number | null, min: number, max: number) =>
+    v !== null && Number.isInteger(v) && v >= min && v <= max;
   const out: Partial<BatteryInput> = {};
   for (const f of fields) {
     switch (f) {
@@ -57,7 +67,8 @@ function parseFields(form: FormData, fields: BatteryField[]): Partial<BatteryInp
         break;
       case "maxCycles":
         out.maxCycles = int(f);
-        if (out.maxCycles !== null && !inRange(out.maxCycles, 1, 100000)) return "寿命の目安は1以上の整数で入力してください。";
+        if (out.maxCycles !== null && !inRange(out.maxCycles, 1, 100000))
+          return "寿命の目安は1以上の整数で入力してください。";
         break;
       case "initialCount":
         out.initialCount = int(f) ?? 0;
@@ -108,7 +119,13 @@ function summaries(db: Db, userId: string, batteryId?: string): BatterySummary[]
     .all()
     .map(({ b, recorded, lastChargedAt }) => {
       const total = b.initialCount + recorded;
-      return { ...b, count: total, lastChargedAt, life: lifeLevel(total, b.maxCycles), stale: isStale(lastChargedAt, b.createdAt, b.staleDays) };
+      return {
+        ...b,
+        count: total,
+        lastChargedAt,
+        life: lifeLevel(total, b.maxCycles),
+        stale: isStale(lastChargedAt, b.createdAt, b.staleDays),
+      };
     });
 }
 
@@ -157,7 +174,9 @@ export function getBatteries(db: Db, userId: string, ids: string[]): BatteryRow[
   return db
     .select()
     .from(batteries)
-    .where(ids.length > 0 ? and(own(userId), inArray(batteries.id, ids)) : and(own(userId), isNull(batteries.archivedAt)))
+    .where(
+      ids.length > 0 ? and(own(userId), inArray(batteries.id, ids)) : and(own(userId), isNull(batteries.archivedAt)),
+    )
     .orderBy(...byModelAndName)
     .all();
 }
@@ -188,7 +207,9 @@ export function listDevices(db: Db, userId: string): string[] {
 
 export function createBattery(db: Db, userId: string, input: BatteryInput): string {
   const id = randomUUID();
-  db.insert(batteries).values({ id, userId, ...input, createdAt: Date.now() }).run();
+  db.insert(batteries)
+    .values({ id, userId, ...input, createdAt: Date.now() })
+    .run();
   return id;
 }
 
@@ -199,17 +220,20 @@ function updateOwn(db: Db, userId: string, id: string, patch: BatteryPatch): boo
   return db.update(batteries).set(patch).where(own(userId, id)).run().changes > 0;
 }
 
-export const updateBattery = (db: Db, userId: string, id: string, input: BatteryInput) => updateOwn(db, userId, id, input);
+export const updateBattery = (db: Db, userId: string, id: string, input: BatteryInput) =>
+  updateOwn(db, userId, id, input);
 
 /** アーカイブする / 戻す。一覧から外すが履歴は残る。 */
 export const setArchived = (db: Db, userId: string, id: string, archived: boolean, now = Date.now()) =>
   updateOwn(db, userId, id, { archivedAt: archived ? now : null });
 
 /** QR コードでの記録を止める / 再開する。 */
-export const setQrEnabled = (db: Db, userId: string, id: string, enabled: boolean) => updateOwn(db, userId, id, { qrEnabled: enabled });
+export const setQrEnabled = (db: Db, userId: string, id: string, enabled: boolean) =>
+  updateOwn(db, userId, id, { qrEnabled: enabled });
 
 /** QR コードを作り直す(新しいトークンにする)。古い QR は読んでも見つからなくなる。 */
-export const regenerateQrToken = (db: Db, userId: string, id: string) => updateOwn(db, userId, id, { qrToken: randomUUID() });
+export const regenerateQrToken = (db: Db, userId: string, id: string) =>
+  updateOwn(db, userId, id, { qrToken: randomUUID() });
 
 export function deleteBattery(db: Db, userId: string, id: string): boolean {
   return db.delete(batteries).where(own(userId, id)).run().changes > 0;
@@ -231,7 +255,8 @@ export function mixedValueTexts(rows: BatteryInput[]): Partial<Record<BatteryFie
   const common = commonValues(rows);
   const out: Partial<Record<BatteryField, string>> = {};
   // 対応機器は見せるときにエスケープの \ を外す。
-  const show = (r: BatteryInput, f: BatteryField) => (f === "device" ? splitDevices(r.device).join(" / ") : String(r[f] ?? ""));
+  const show = (r: BatteryInput, f: BatteryField) =>
+    f === "device" ? splitDevices(r.device).join(" / ") : String(r[f] ?? "");
   for (const f of BULK_FIELDS) {
     if (f in common) continue;
     out[f] = [...new Set(rows.map((r) => show(r, f) || "なし"))].join(" | ");
@@ -243,18 +268,34 @@ export function mixedValueTexts(rows: BatteryInput[]): Partial<Record<BatteryFie
  * 一括編集。全部で同じ値だった項目だけをフォームから受け取り、まとめて書き換える。
  * ばらばらの項目は送られてきても無視する(画面で編集できないものを変えない)。
  */
-export function bulkUpdateBatteries(db: Db, userId: string, ids: string[], form: FormData): { updated: number } | string {
+export function bulkUpdateBatteries(
+  db: Db,
+  userId: string,
+  ids: string[],
+  form: FormData,
+): { updated: number } | string {
   if (ids.length === 0) return "バッテリーが見つかりません。";
   const rows = getBatteries(db, userId, ids);
   if (rows.length === 0) return "バッテリーが見つかりません。";
   const editable = Object.keys(commonValues(rows)) as BatteryField[];
-  const patch = parseFields(form, editable.filter((f) => form.has(f)));
+  const patch = parseFields(
+    form,
+    editable.filter((f) => form.has(f)),
+  );
   if (typeof patch === "string") return patch;
   if (Object.keys(patch).length === 0) return { updated: 0 };
   const result = db
     .update(batteries)
     .set(patch)
-    .where(and(own(userId), inArray(batteries.id, rows.map((r) => r.id))))
+    .where(
+      and(
+        own(userId),
+        inArray(
+          batteries.id,
+          rows.map((r) => r.id),
+        ),
+      ),
+    )
     .run();
   return { updated: result.changes };
 }
@@ -275,7 +316,9 @@ export function addCharge(db: Db, userId: string, batteryId: string, at = Date.n
 
 /** 複数のバッテリーにまとめて充電を記録する(充電器で同時に充電したとき)。自分のものだけ。記録した id を返す。 */
 export function addCharges(db: Db, userId: string, batteryIds: string[], at = Date.now()): string[] {
-  return db.transaction(() => batteryIds.map((id) => addCharge(db, userId, id, at)).filter((id): id is string => id !== null));
+  return db.transaction(() =>
+    batteryIds.map((id) => addCharge(db, userId, id, at)).filter((id): id is string => id !== null),
+  );
 }
 
 /** 充電記録を消す(取り消し・誤記録)。自分のバッテリーの記録だけ。 */

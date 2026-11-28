@@ -2,7 +2,7 @@ import { randomBytes, randomUUID } from "node:crypto";
 import { and, count, desc, eq, isNull } from "drizzle-orm";
 import { alias } from "drizzle-orm/sqlite-core";
 import type { Db } from "./db";
-import { invites, passkeys, users, type InviteRow, type PasskeyRow, type UserRow } from "./db/schema";
+import { type InviteRow, invites, type PasskeyRow, passkeys, type UserRow, users } from "./db/schema";
 
 export const INVITE_TTL_MS = 1000 * 60 * 60 * 24 * 7; // 7日
 
@@ -136,12 +136,19 @@ export function registerUser(
     try {
       tx.insert(users).values(user).run();
     } catch (cause) {
-      if ((cause as { code?: string }).code === "SQLITE_CONSTRAINT_UNIQUE") return { ok: false, error: "username_taken" };
+      if ((cause as { code?: string }).code === "SQLITE_CONSTRAINT_UNIQUE")
+        return { ok: false, error: "username_taken" };
       throw cause;
     }
-    if (p.passkey) tx.insert(passkeys).values({ ...p.passkey, userId: user.id }).run();
+    if (p.passkey)
+      tx.insert(passkeys)
+        .values({ ...p.passkey, userId: user.id })
+        .run();
     if (invite) {
-      tx.update(invites).set({ usedBy: user.id, usedAt: now }).where(and(eq(invites.id, invite.id), isNull(invites.usedAt))).run();
+      tx.update(invites)
+        .set({ usedBy: user.id, usedAt: now })
+        .where(and(eq(invites.id, invite.id), isNull(invites.usedAt)))
+        .run();
     }
     return { ok: true, user };
   });

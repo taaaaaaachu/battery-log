@@ -19,7 +19,9 @@ export default function ArchiveList({ loaderData }: Route.ComponentProps) {
       <h1 className="text-xl font-semibold">アーカイブ</h1>
       <Card>
         <CardContent className="divide-y">
-          {batteries.length === 0 && <p className="py-6 text-center text-muted-foreground">アーカイブしたバッテリーはありません。</p>}
+          {batteries.length === 0 && (
+            <p className="py-6 text-center text-muted-foreground">アーカイブしたバッテリーはありません。</p>
+          )}
           {batteries.map((b) => (
             <Link key={b.id} to={`/batteries/${b.id}`} className="block py-3">
               <div className="font-medium">{b.name}</div>

@@ -1,8 +1,8 @@
+import { createHash, randomBytes } from "node:crypto";
 import { hash, verify } from "@node-rs/argon2";
-import { randomBytes, createHash } from "node:crypto";
 import { eq } from "drizzle-orm";
 import type { Db } from "./db";
-import { users, sessions, type UserRow } from "./db/schema";
+import { sessions, type UserRow, users } from "./db/schema";
 
 const SESSION_TTL_MS = 1000 * 60 * 60 * 24 * 30; // 30日
 const SESSION_RENEW_THRESHOLD_MS = 1000 * 60 * 60 * 24 * 15; // 残り15日を切ったら延長
@@ -60,7 +60,9 @@ export interface SessionUser {
 export function createSession(db: Db, userId: string, now = Date.now()): { token: string; expiresAt: number } {
   const token = randomBytes(32).toString("hex");
   const expiresAt = now + SESSION_TTL_MS;
-  db.insert(sessions).values({ id: hashSessionToken(token), userId, expiresAt, verifiedAt: now }).run();
+  db.insert(sessions)
+    .values({ id: hashSessionToken(token), userId, expiresAt, verifiedAt: now })
+    .run();
   return { token, expiresAt };
 }
 
@@ -88,11 +90,19 @@ export function validateSessionToken(
     db.update(sessions).set({ expiresAt: renewedExpiresAt }).where(eq(sessions.id, id)).run();
   }
   return {
-    user: { id: row.s.userId, username: row.username, isAdmin: row.isAdmin, sessionId: id, verifiedAt: row.s.verifiedAt },
+    user: {
+      id: row.s.userId,
+      username: row.username,
+      isAdmin: row.isAdmin,
+      sessionId: id,
+      verifiedAt: row.s.verifiedAt,
+    },
     renewedExpiresAt,
   };
 }
 
 export function invalidateSession(db: Db, token: string): void {
-  db.delete(sessions).where(eq(sessions.id, hashSessionToken(token))).run();
+  db.delete(sessions)
+    .where(eq(sessions.id, hashSessionToken(token)))
+    .run();
 }

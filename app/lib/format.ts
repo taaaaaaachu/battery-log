@@ -10,4 +10,5 @@ export function relativeDate(ms: number | null, now = Date.now()): string {
   return days < 30 ? `${days}日前` : new Date(ms).toLocaleDateString("ja-JP");
 }
 
-export const dateTime = (ms: number) => new Date(ms).toLocaleString("ja-JP", { dateStyle: "medium", timeStyle: "short" });
+export const dateTime = (ms: number) =>
+  new Date(ms).toLocaleString("ja-JP", { dateStyle: "medium", timeStyle: "short" });

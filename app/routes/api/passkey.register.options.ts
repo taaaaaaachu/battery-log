@@ -1,8 +1,8 @@
-import { getDb } from "~/lib/server/db";
-import { isRecentlyVerified, validateUsername } from "~/lib/server/auth";
-import { jsonError } from "~/lib/server/http";
-import { listPasskeyIds } from "~/lib/server/credentials";
 import { randomUUID } from "node:crypto";
+import { isRecentlyVerified, validateUsername } from "~/lib/server/auth";
+import { listPasskeyIds } from "~/lib/server/credentials";
+import { getDb } from "~/lib/server/db";
+import { jsonError } from "~/lib/server/http";
 import { countUsers, precheckRegistration, REGISTER_ERROR_MESSAGES } from "~/lib/server/invites";
 import { userContext } from "~/lib/server/session";
 import { registrationOptions, saveChallenge } from "~/lib/server/webauthn";
@@ -12,10 +12,12 @@ import type { Route } from "./+types/passkey.register.options";
 export async function action({ request, context }: Route.ActionArgs) {
   const db = getDb();
   const user = context.get(userContext);
-  const json = (opts: { challenge: string }, cookie: string) => Response.json(opts, { headers: { "Set-Cookie": cookie } });
+  const json = (opts: { challenge: string }, cookie: string) =>
+    Response.json(opts, { headers: { "Set-Cookie": cookie } });
 
   if (user) {
-    if (!isRecentlyVerified(user.verifiedAt)) throw jsonError(403, "パスキーを追加するには、ログインし直してください。");
+    if (!isRecentlyVerified(user.verifiedAt))
+      throw jsonError(403, "パスキーを追加するには、ログインし直してください。");
     const opts = await registrationOptions(request, user, listPasskeyIds(db, user.id));
     return json(opts, saveChallenge(request, "reg", opts.challenge, { kind: "add", userId: user.id }));
   }
@@ -32,5 +34,8 @@ export async function action({ request, context }: Route.ActionArgs) {
 
   const userId = randomUUID();
   const opts = await registrationOptions(request, { id: userId, username }, []);
-  return json(opts, saveChallenge(request, "reg", opts.challenge, { kind: "signup", userId, username, requireInvite, inviteCode }));
+  return json(
+    opts,
+    saveChallenge(request, "reg", opts.challenge, { kind: "signup", userId, username, requireInvite, inviteCode }),
+  );
 }

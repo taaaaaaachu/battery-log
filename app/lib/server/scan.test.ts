@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import type { Db } from "./db";
-import { createTestDb } from "./db/test-db";
-import { users } from "./db/schema";
 import { createBattery, getBattery, regenerateQrToken, setQrEnabled } from "./batteries";
+import type { Db } from "./db";
+import { users } from "./db/schema";
+import { createTestDb } from "./db/test-db";
 import { cancelPending, confirmPending, discardPending, listPending, recordScan, SCAN_WINDOW_MS } from "./scan";
 
 let db: Db;
@@ -13,7 +13,8 @@ const T = 1_000_000_000_000;
 
 beforeEach(() => {
   db = createTestDb();
-  for (const id of ["alice", "bob"]) db.insert(users).values({ id, username: id, passwordHash: "x", createdAt: 0 }).run();
+  for (const id of ["alice", "bob"])
+    db.insert(users).values({ id, username: id, passwordHash: "x", createdAt: 0 }).run();
   battery = createBattery(db, "alice", { ...base, name: "1号" });
   token = getBattery(db, "alice", battery)!.battery.qrToken;
 });

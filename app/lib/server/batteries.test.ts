@@ -1,27 +1,27 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import type { Db } from "./db";
-import { createTestDb } from "./db/test-db";
-import { users } from "./db/schema";
 import { lifeLevel } from "../life";
 import {
   addCharge,
   addCharges,
+  type BatteryInput,
   bulkUpdateBatteries,
   commonValues,
-  getBatteries,
-  mixedValueTexts,
   createBattery,
   deleteBattery,
   deleteCharge,
+  getBatteries,
   getBattery,
+  listArchived,
   listBatteryGroups,
   listDevices,
-  listArchived,
-  setArchived,
+  mixedValueTexts,
   parseBatteryForm,
+  setArchived,
   updateBattery,
-  type BatteryInput,
 } from "./batteries";
+import type { Db } from "./db";
+import { users } from "./db/schema";
+import { createTestDb } from "./db/test-db";
 
 let db: Db;
 const input = (o: Partial<BatteryInput> = {}): BatteryInput => ({
@@ -38,7 +38,8 @@ const input = (o: Partial<BatteryInput> = {}): BatteryInput => ({
 
 beforeEach(() => {
   db = createTestDb();
-  for (const id of ["alice", "bob"]) db.insert(users).values({ id, username: id, passwordHash: "x", createdAt: 0 }).run();
+  for (const id of ["alice", "bob"])
+    db.insert(users).values({ id, username: id, passwordHash: "x", createdAt: 0 }).run();
 });
 
 describe("lifeLevel", () => {
@@ -66,7 +67,7 @@ describe("充電回数", () => {
   });
 
   it("型番ごとにまとめ、型番なしは最後", () => {
-    createBattery(db, "alice", input({ model: "" , name: "A" }));
+    createBattery(db, "alice", input({ model: "", name: "A" }));
     createBattery(db, "alice", input({ model: "NP-W235", name: "B" }));
     createBattery(db, "alice", input({ model: "NP-FZ100", name: "C" }));
     expect(listBatteryGroups(db, "alice").map((g) => g.model)).toEqual(["NP-FZ100", "NP-W235", ""]);
@@ -88,7 +89,8 @@ describe("対応機器での絞り込み", () => {
     createBattery(db, "alice", input({ name: "B", model: "NP-W235", device: "X-T5" }));
     createBattery(db, "bob", input({ name: "C", device: "EOS R5" }));
     expect(listDevices(db, "alice")).toEqual(["X-T5", "α7 IV", "α7C"]);
-    const names = (device?: string) => listBatteryGroups(db, "alice", device).flatMap((g) => g.batteries.map((b) => b.name));
+    const names = (device?: string) =>
+      listBatteryGroups(db, "alice", device).flatMap((g) => g.batteries.map((b) => b.name));
     expect(names("α7C")).toEqual(["A"]);
     expect(names("X-T5")).toEqual(["B"]);
     expect(names()).toEqual(["A", "B"]);
@@ -106,21 +108,46 @@ describe("一括編集", () => {
     const a = createBattery(db, "alice", input({ name: "1号", maxCycles: 500, note: "純正" }));
     const b = createBattery(db, "alice", input({ name: "2号", maxCycles: 500, note: "互換" }));
     const common = commonValues(getBatteries(db, "alice", [a, b]));
-    expect(common).toEqual({ model: "NP-FZ100", device: "α7IV", purchasedOn: null, maxCycles: 500, initialCount: 0, staleDays: 60 });
+    expect(common).toEqual({
+      model: "NP-FZ100",
+      device: "α7IV",
+      purchasedOn: null,
+      maxCycles: 500,
+      initialCount: 0,
+      staleDays: 60,
+    });
   });
 
   it("ばらばらの項目は値を重複なしで並べ、空は「なし」と出す", () => {
-    const rows = [input({ note: "純正", maxCycles: 500 }), input({ note: "", maxCycles: null }), input({ note: "純正", maxCycles: 500 })];
+    const rows = [
+      input({ note: "純正", maxCycles: 500 }),
+      input({ note: "", maxCycles: null }),
+      input({ note: "純正", maxCycles: 500 }),
+    ];
     expect(mixedValueTexts(rows)).toEqual({ note: "純正 | なし", maxCycles: "500 | なし" });
-    expect(mixedValueTexts([input({ device: "Ozmo\\/360 / X" }), input({ device: "" })]).device).toBe("Ozmo/360 / X | なし");
+    expect(mixedValueTexts([input({ device: "Ozmo\\/360 / X" }), input({ device: "" })]).device).toBe(
+      "Ozmo/360 / X | なし",
+    );
   });
 
   it("共通の項目だけ書き換え、ばらばらの項目は送られても変えない", () => {
     const a = createBattery(db, "alice", input({ name: "1号", note: "純正" }));
     const b = createBattery(db, "alice", input({ name: "2号", note: "互換" }));
-    expect(bulkUpdateBatteries(db, "alice", [a, b], form({ device: "α7C", maxCycles: "400", note: "上書き", name: "x" }))).toEqual({ updated: 2 });
-    expect(getBattery(db, "alice", a)!.battery).toMatchObject({ name: "1号", device: "α7C", maxCycles: 400, note: "純正" });
-    expect(getBattery(db, "alice", b)!.battery).toMatchObject({ name: "2号", device: "α7C", maxCycles: 400, note: "互換" });
+    expect(
+      bulkUpdateBatteries(db, "alice", [a, b], form({ device: "α7C", maxCycles: "400", note: "上書き", name: "x" })),
+    ).toEqual({ updated: 2 });
+    expect(getBattery(db, "alice", a)!.battery).toMatchObject({
+      name: "1号",
+      device: "α7C",
+      maxCycles: 400,
+      note: "純正",
+    });
+    expect(getBattery(db, "alice", b)!.battery).toMatchObject({
+      name: "2号",
+      device: "α7C",
+      maxCycles: 400,
+      note: "互換",
+    });
   });
 
   it("送られなかった項目はそのまま。不正な値は全体を止める。他人のバッテリーは含めない", () => {

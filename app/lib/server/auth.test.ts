@@ -1,10 +1,17 @@
-import { describe, expect, it, beforeEach } from "vitest";
-import type { Db } from "./db";
-import { createTestDb } from "./db/test-db";
-import { sessions, passkeys } from "./db/schema";
-import { createSession, hashPassword, validateSessionToken, verifyCredentials, invalidateSession, isRecentlyVerified } from "./auth";
+import { beforeEach, describe, expect, it } from "vitest";
+import {
+  createSession,
+  hashPassword,
+  invalidateSession,
+  isRecentlyVerified,
+  validateSessionToken,
+  verifyCredentials,
+} from "./auth";
 import { isAuthRateLimited, recordAuthFailure, resetUserAuthRateLimit } from "./authRateLimit";
 import { deletePasskey } from "./credentials";
+import type { Db } from "./db";
+import { passkeys, sessions } from "./db/schema";
+import { createTestDb } from "./db/test-db";
 import { createInvite, INVITE_TTL_MS, registerUser } from "./invites";
 
 let db: Db;
@@ -94,7 +101,14 @@ describe("試行制限", () => {
 
 describe("deletePasskey", () => {
   it("パスワードのないユーザーの最後のパスキーは消せない", () => {
-    const passkey = { id: "cred1", publicKey: Buffer.from([1]), counter: 0, transports: null, name: "パスキー", createdAt: 0 };
+    const passkey = {
+      id: "cred1",
+      publicKey: Buffer.from([1]),
+      counter: 0,
+      transports: null,
+      name: "パスキー",
+      createdAt: 0,
+    };
     const r = registerUser(db, { username: "alice", passwordHash: null, passkey, requireInvite: false });
     if (!r.ok) throw new Error();
     const { token } = createSession(db, r.user.id);

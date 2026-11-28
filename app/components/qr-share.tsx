@@ -1,7 +1,7 @@
-import { useMemo, useRef, useState } from "react";
-import { encode, renderSVG } from "uqr";
-import { toast } from "sonner";
 import { Copy, Download } from "lucide-react";
+import { useMemo, useRef, useState } from "react";
+import { toast } from "sonner";
+import { encode, renderSVG } from "uqr";
 import { Button } from "~/components/ui/button";
 import { Input } from "~/components/ui/input";
 import { Label } from "~/components/ui/label";
@@ -74,7 +74,13 @@ export function QrShare({ url, name }: { url: string; name: string }) {
       <div className="min-w-0 flex-1 space-y-3">
         <div className="space-y-1.5">
           <Label htmlFor="qr-label">ラベル</Label>
-          <Input id="qr-label" value={label} onChange={(e) => setLabel(e.target.value)} maxLength={40} placeholder="空にすると QR だけの画像" />
+          <Input
+            id="qr-label"
+            value={label}
+            onChange={(e) => setLabel(e.target.value)}
+            maxLength={40}
+            placeholder="空にすると QR だけの画像"
+          />
         </div>
         <div className="space-y-1.5">
           <Label htmlFor="qr-size">画像の大きさ(幅)</Label>
@@ -99,7 +105,14 @@ export function QrShare({ url, name }: { url: string; name: string }) {
         <div className="space-y-1.5">
           <Label htmlFor="qr-url">URL</Label>
           <div className="flex gap-2">
-            <Input id="qr-url" ref={urlRef} value={url} readOnly onFocus={(e) => e.currentTarget.select()} className="font-mono text-xs" />
+            <Input
+              id="qr-url"
+              ref={urlRef}
+              value={url}
+              readOnly
+              onFocus={(e) => e.currentTarget.select()}
+              className="font-mono text-xs"
+            />
             <Button type="button" variant="outline" onClick={copy}>
               <Copy /> コピー
             </Button>

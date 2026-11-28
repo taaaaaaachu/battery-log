@@ -1,8 +1,8 @@
-import { getDb } from "~/lib/server/db";
 import { createSession, isRecentlyVerified } from "~/lib/server/auth";
-import { jsonError } from "~/lib/server/http";
 import { addPasskey, normalizePasskeyName } from "~/lib/server/credentials";
-import { registerUser, REGISTER_ERROR_MESSAGES } from "~/lib/server/invites";
+import { getDb } from "~/lib/server/db";
+import { jsonError } from "~/lib/server/http";
+import { REGISTER_ERROR_MESSAGES, registerUser } from "~/lib/server/invites";
 import { sessionCookie, userContext } from "~/lib/server/session";
 import { takeChallenge, verifyRegistration } from "~/lib/server/webauthn";
 import type { Route } from "./+types/passkey.register.verify";
@@ -23,7 +23,8 @@ export async function action({ request, context }: Route.ActionArgs) {
 
   if (pending.kind === "add") {
     const user = context.get(userContext);
-    if (!user || user.id !== pending.userId || !isRecentlyVerified(user.verifiedAt)) throw jsonError(403, "権限がありません。");
+    if (!user || user.id !== pending.userId || !isRecentlyVerified(user.verifiedAt))
+      throw jsonError(403, "権限がありません。");
     try {
       addPasskey(db, { ...passkey, userId: user.id });
     } catch {

@@ -1,6 +1,6 @@
+import { Battery, BatteryCharging, Undo2 } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { Form, Link, redirect, useNavigation, useSubmit } from "react-router";
-import { Battery, BatteryCharging, Undo2 } from "lucide-react";
 import { Button } from "~/components/ui/button";
 import { deleteCharge } from "~/lib/server/batteries";
 import { getDb } from "~/lib/server/db";
@@ -23,7 +23,17 @@ export function loader({ request, params }: Route.LoaderArgs) {
   if (!target) throw new Response("このQRコードのバッテリーは見つかりません。", { status: 404 });
   const q = new URL(request.url).searchParams;
   // 止めているときは記録しに行かない。
-  const state: State = !target.qrEnabled ? "disabled" : q.has("undone") ? "undone" : q.has("ignored") ? "ignored" : q.get("charge") ? "charged" : q.get("pending") ? "pending" : "scanning";
+  const state: State = !target.qrEnabled
+    ? "disabled"
+    : q.has("undone")
+      ? "undone"
+      : q.has("ignored")
+        ? "ignored"
+        : q.get("charge")
+          ? "charged"
+          : q.get("pending")
+            ? "pending"
+            : "scanning";
   return { name: target.name, state, chargeId: q.get("charge"), pendingId: q.get("pending") };
 }
 

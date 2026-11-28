@@ -1,6 +1,6 @@
-import { and, eq, ne, asc } from "drizzle-orm";
+import { and, asc, eq, ne } from "drizzle-orm";
 import type { Db } from "./db";
-import { users, sessions, passkeys, type PasskeyRow } from "./db/schema";
+import { type PasskeyRow, passkeys, sessions, users } from "./db/schema";
 
 /** ユーザーの認証情報(パスワード 0〜1 + パスキー 0〜n)。「常にどちらか1つ以上」をここで保証する。 */
 
@@ -40,7 +40,11 @@ export function getPasskey(db: Db, id: string): PasskeyRow | undefined {
 }
 
 export function listPasskeyIds(db: Db, userId: string): { id: string; transports: string | null }[] {
-  return db.select({ id: passkeys.id, transports: passkeys.transports }).from(passkeys).where(eq(passkeys.userId, userId)).all();
+  return db
+    .select({ id: passkeys.id, transports: passkeys.transports })
+    .from(passkeys)
+    .where(eq(passkeys.userId, userId))
+    .all();
 }
 
 export function addPasskey(db: Db, row: Omit<PasskeyRow, "lastUsedAt">): void {
@@ -58,7 +62,9 @@ export function deletePasskey(db: Db, userId: string, id: string, keepSessionId:
     if (!summary.passkeys.some((p) => p.id === id)) return { ok: false, error: "not_found" };
     if (!summary.hasPassword && summary.passkeys.length <= 1) return { ok: false, error: "last_credential" };
     db.delete(passkeys).where(eq(passkeys.id, id)).run();
-    db.delete(sessions).where(and(eq(sessions.userId, userId), ne(sessions.id, keepSessionId))).run();
+    db.delete(sessions)
+      .where(and(eq(sessions.userId, userId), ne(sessions.id, keepSessionId)))
+      .run();
     return { ok: true };
   });
 }

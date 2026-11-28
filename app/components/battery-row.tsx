@@ -1,14 +1,14 @@
-import { Link } from "react-router";
 import { BatteryCharging } from "lucide-react";
+import { Link } from "react-router";
+import { DeviceTags } from "~/components/device-tags";
+import { LifeBadge, LifeProgress } from "~/components/life-badge";
 import { Badge } from "~/components/ui/badge";
 import { Button } from "~/components/ui/button";
 import { Checkbox } from "~/components/ui/checkbox";
-import { DeviceTags } from "~/components/device-tags";
-import { LifeBadge, LifeProgress } from "~/components/life-badge";
 import { useCharge } from "~/hooks/use-charge";
 import { relativeDate } from "~/lib/format";
-import { cn } from "~/lib/utils";
 import type { BatterySummary } from "~/lib/server/batteries";
+import { cn } from "~/lib/utils";
 
 /** 一覧の1行。押すと詳細へ、右の「充電した」で1回記録する。 */
 export function BatteryRow({ battery, isNext }: { battery: BatterySummary; isNext: boolean }) {
@@ -44,7 +44,15 @@ export function BatteryRow({ battery, isNext }: { battery: BatterySummary; isNex
 }
 
 /** まとめて操作の選択中に出す行。行のどこを押しても選択を切り替える。 */
-export function SelectableRow({ battery, checked, onToggle }: { battery: BatterySummary; checked: boolean; onToggle: () => void }) {
+export function SelectableRow({
+  battery,
+  checked,
+  onToggle,
+}: {
+  battery: BatterySummary;
+  checked: boolean;
+  onToggle: () => void;
+}) {
   return (
     <label className="flex cursor-pointer items-center gap-3 py-3">
       <Checkbox checked={checked} onCheckedChange={onToggle} aria-label={`${battery.name} を選ぶ`} />

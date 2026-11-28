@@ -9,7 +9,10 @@ export function PendingScans({ pending }: { pending: { id: string; scannedAt: nu
   if (pending.length === 0) return null;
   const busy = fetcher.state !== "idle";
   const send = (intent: "pending-confirm" | "pending-discard", ids: string[]) =>
-    fetcher.submit(new URLSearchParams([["intent", intent], ...ids.map((id) => ["pendingId", id])]), { method: "post", action: "/?index" });
+    fetcher.submit(new URLSearchParams([["intent", intent], ...ids.map((id) => ["pendingId", id])]), {
+      method: "post",
+      action: "/?index",
+    });
   const all = pending.map((p) => p.id);
   return (
     <Card className="gap-3 border-sky-600/40">
@@ -21,7 +24,8 @@ export function PendingScans({ pending }: { pending: { id: string; scannedAt: nu
           {pending.map((p) => (
             <li key={p.id} className="flex items-center gap-2 py-2">
               <span className="min-w-0 flex-1 truncate">
-                <span className="font-medium">{p.name}</span> <span className="text-muted-foreground">{dateTime(p.scannedAt)}</span>
+                <span className="font-medium">{p.name}</span>{" "}
+                <span className="text-muted-foreground">{dateTime(p.scannedAt)}</span>
               </span>
               <Button size="sm" variant="outline" disabled={busy} onClick={() => send("pending-confirm", [p.id])}>
                 確定

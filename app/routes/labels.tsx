@@ -1,5 +1,5 @@
-import { renderSVG } from "uqr";
 import { Printer } from "lucide-react";
+import { renderSVG } from "uqr";
 import { Button } from "~/components/ui/button";
 import { getBatteries } from "~/lib/server/batteries";
 import { getDb } from "~/lib/server/db";
@@ -39,7 +39,10 @@ export default function Labels({ loaderData }: Route.ComponentProps) {
       {/* 印刷すると 1 枚 約 3cm 角。読むとその場で充電を記録する。 */}
       <div className="flex flex-wrap gap-[2mm]">
         {labels.map((l) => (
-          <div key={l.id} className="flex w-[30mm] break-inside-avoid flex-col items-center rounded border border-dashed bg-white p-[1.5mm] text-black">
+          <div
+            key={l.id}
+            className="flex w-[30mm] break-inside-avoid flex-col items-center rounded border border-dashed bg-white p-[1.5mm] text-black"
+          >
             <img src={l.svgUrl} alt={`${l.name} の QR コード`} className="size-[24mm]" />
             <div className="w-full truncate text-center text-[8pt] font-semibold leading-tight">{l.name}</div>
             {l.model && <div className="w-full truncate text-center text-[6pt] leading-tight">{l.model}</div>}

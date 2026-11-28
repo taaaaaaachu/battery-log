@@ -1,7 +1,7 @@
 import { Badge } from "~/components/ui/badge";
 import { Progress } from "~/components/ui/progress";
-import { cn } from "~/lib/utils";
 import type { LifeLevel } from "~/lib/life";
+import { cn } from "~/lib/utils";
 
 const LABEL: Record<Exclude<LifeLevel, "none">, string> = { ok: "良好", warn: "そろそろ交換", over: "寿命超過" };
 const COLOR: Record<Exclude<LifeLevel, "none">, string> = {

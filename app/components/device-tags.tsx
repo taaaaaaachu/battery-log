@@ -1,5 +1,5 @@
-import { cn } from "~/lib/utils";
 import { splitDevices } from "~/lib/devices";
+import { cn } from "~/lib/utils";
 
 /** 対応機器を1つずつ灰色の楕円のタグで並べる。 */
 export function DeviceTags({ device, className }: { device: string; className?: string }) {
