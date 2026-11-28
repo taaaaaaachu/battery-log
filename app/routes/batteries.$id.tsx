@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { data, Form, Link, redirect } from "react-router";
-import { Archive, ArchiveRestore, BatteryCharging, Copy, QrCode, Trash2 } from "lucide-react";
+import { Archive, ArchiveRestore, BatteryCharging, Copy, Printer, Trash2 } from "lucide-react";
+import { QrShare } from "~/components/qr-share";
+import { publicOrigin } from "~/lib/server/http";
 import { Badge } from "~/components/ui/badge";
 import { BatteryForm } from "~/components/battery-form";
 import { LifeBadge, LifeProgress } from "~/components/life-badge";
@@ -26,12 +28,17 @@ import type { Route } from "./+types/batteries.$id";
 
 export const meta = ({ loaderData }: Route.MetaArgs) => [{ title: `${loaderData?.battery.name ?? "バッテリー"} | Battery Log` }];
 
-export function loader({ params, context }: Route.LoaderArgs) {
+export function loader({ request, params, context }: Route.LoaderArgs) {
   const user = currentUser(context);
   const db = getDb();
   const found = getBattery(db, user.id, params.id);
   if (!found) throw new Response("バッテリーが見つかりません。", { status: 404 });
-  return { ...found, models: listModels(db, user.id), devices: listDevices(db, user.id) };
+  return {
+    ...found,
+    models: listModels(db, user.id),
+    devices: listDevices(db, user.id),
+    qrUrl: `${publicOrigin(request)}/q/${params.id}`,
+  };
 }
 
 export async function action({ request, params, context }: Route.ActionArgs) {
@@ -90,7 +97,7 @@ function AddChargeForm() {
 }
 
 export default function BatteryDetail({ loaderData, actionData }: Route.ComponentProps) {
-  const { battery, history, models, devices } = loaderData;
+  const { battery, history, models, devices, qrUrl } = loaderData;
   const recorded = history.length;
 
   return (
@@ -101,11 +108,6 @@ export default function BatteryDetail({ loaderData, actionData }: Route.Componen
             {battery.name} <LifeBadge life={battery.life} />
             {battery.archivedAt && <Badge variant="secondary">アーカイブ済み</Badge>}
             <Button asChild variant="outline" size="sm" className="ml-auto">
-              <Link to={`/labels?id=${battery.id}`}>
-                <QrCode /> QR
-              </Link>
-            </Button>
-            <Button asChild variant="outline" size="sm">
               <Link to={`/batteries/new?from=${battery.id}`}>
                 <Copy /> 複製
               </Link>
@@ -155,6 +157,23 @@ export default function BatteryDetail({ loaderData, actionData }: Route.Componen
               </li>
             ))}
           </ul>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center">
+            QR コード
+            <Button asChild variant="outline" size="sm" className="ml-auto">
+              <Link to={`/labels?id=${battery.id}`}>
+                <Printer /> ラベルを印刷
+              </Link>
+            </Button>
+          </CardTitle>
+          <CardDescription>読み込むと、このバッテリーの充電を記録します。</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <QrShare url={qrUrl} name={battery.name} />
         </CardContent>
       </Card>
 
