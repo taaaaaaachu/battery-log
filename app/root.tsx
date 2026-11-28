@@ -8,7 +8,10 @@ import {
 } from "react-router";
 
 import type { Route } from "./+types/root";
+import { sessionMiddleware } from "./lib/server/session";
 import "./app.css";
+
+export const middleware: Route.MiddlewareFunction[] = [sessionMiddleware];
 
 export function Layout({ children }: { children: React.ReactNode }) {
   return (

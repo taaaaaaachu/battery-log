@@ -1,3 +1,14 @@
-import { type RouteConfig, index } from "@react-router/dev/routes";
+import { type RouteConfig, index, layout, prefix, route } from "@react-router/dev/routes";
 
-export default [index("routes/home.tsx")] satisfies RouteConfig;
+export default [
+  layout("routes/_app.tsx", [index("routes/home.tsx"), route("account", "routes/account.tsx")]),
+  route("login", "routes/login.tsx"),
+  route("register", "routes/register.tsx"),
+  route("logout", "routes/logout.ts"),
+  ...prefix("api/passkey", [
+    route("auth/options", "routes/api/passkey.auth.options.ts"),
+    route("login", "routes/api/passkey.login.ts"),
+    route("register/options", "routes/api/passkey.register.options.ts"),
+    route("register/verify", "routes/api/passkey.register.verify.ts"),
+  ]),
+] satisfies RouteConfig;
