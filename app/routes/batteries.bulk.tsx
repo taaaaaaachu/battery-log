@@ -1,7 +1,7 @@
 import { data, Link, redirect } from "react-router";
 import { BatteryForm } from "~/components/battery-form";
 import { Badge } from "~/components/ui/badge";
-import { bulkUpdateBatteries, commonValues, getBatteries, listModels, mixedValueTexts } from "~/lib/server/batteries";
+import { bulkUpdateBatteries, commonValues, getBatteries, listDevices, listModels, mixedValueTexts } from "~/lib/server/batteries";
 import { getDb } from "~/lib/server/db";
 import { currentUser } from "~/lib/server/session";
 import type { Route } from "./+types/batteries.bulk";
@@ -21,6 +21,7 @@ export function loader({ request, context }: Route.LoaderArgs) {
     common: commonValues(rows),
     mixed: mixedValueTexts(rows),
     models: listModels(db, userId),
+    devices: listDevices(db, userId),
   };
 }
 
@@ -31,7 +32,7 @@ export async function action({ request, context }: Route.ActionArgs) {
 }
 
 export default function BulkEdit({ loaderData, actionData }: Route.ComponentProps) {
-  const { batteries, common, mixed, models } = loaderData;
+  const { batteries, common, mixed, models, devices } = loaderData;
   return (
     <div className="space-y-4">
       <h1 className="text-xl font-semibold">{batteries.length}本をまとめて編集</h1>
@@ -42,7 +43,7 @@ export default function BulkEdit({ loaderData, actionData }: Route.ComponentProp
           </Badge>
         ))}
       </div>
-      <BatteryForm bulk values={common} mixed={mixed} models={models} error={actionData?.error} submitLabel="まとめて保存" />
+      <BatteryForm bulk values={common} mixed={mixed} models={models} devices={devices} error={actionData?.error} submitLabel="まとめて保存" />
     </div>
   );
 }

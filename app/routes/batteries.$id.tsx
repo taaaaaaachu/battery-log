@@ -18,7 +18,7 @@ import {
   AlertDialogTrigger,
 } from "~/components/ui/alert-dialog";
 import { dateTime } from "~/lib/format";
-import { addCharge, deleteBattery, deleteCharge, getBattery, listModels, parseBatteryForm, updateBattery } from "~/lib/server/batteries";
+import { addCharge, deleteBattery, deleteCharge, getBattery, listDevices, listModels, parseBatteryForm, updateBattery } from "~/lib/server/batteries";
 import { getDb } from "~/lib/server/db";
 import { currentUser } from "~/lib/server/session";
 import type { Route } from "./+types/batteries.$id";
@@ -30,7 +30,7 @@ export function loader({ params, context }: Route.LoaderArgs) {
   const db = getDb();
   const found = getBattery(db, user.id, params.id);
   if (!found) throw new Response("バッテリーが見つかりません。", { status: 404 });
-  return { ...found, models: listModels(db, user.id) };
+  return { ...found, models: listModels(db, user.id), devices: listDevices(db, user.id) };
 }
 
 export async function action({ request, params, context }: Route.ActionArgs) {
@@ -83,7 +83,7 @@ function AddChargeForm() {
 }
 
 export default function BatteryDetail({ loaderData, actionData }: Route.ComponentProps) {
-  const { battery, history, models } = loaderData;
+  const { battery, history, models, devices } = loaderData;
   const recorded = history.length;
 
   return (
@@ -150,7 +150,7 @@ export default function BatteryDetail({ loaderData, actionData }: Route.Componen
           <CardTitle>編集</CardTitle>
         </CardHeader>
         <CardContent>
-          <BatteryForm key={battery.id} values={battery} models={models} submitLabel="保存" />
+          <BatteryForm key={battery.id} values={battery} models={models} devices={devices} submitLabel="保存" />
         </CardContent>
       </Card>
 

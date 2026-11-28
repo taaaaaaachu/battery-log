@@ -10,3 +10,18 @@ export function nextName(name: string): string {
   const [, head, num, tail] = m;
   return `${head}${String(Number(num) + 1).padStart(num.length, "0")}${tail}`;
 }
+
+/** 保存する形にそろえる(「α7 IV, α7C」→「α7 IV / α7C」)。 */
+export function normalizeDevices(device: string): string {
+  return splitDevices(device).join(" / ");
+}
+
+/**
+ * 入力途中の文字列から、区切り文字(, 、 /)で確定した機器を取り出す。
+ * 最後の区切りより後ろは入力途中として rest に残す。
+ */
+export function takeDevices(text: string): { done: string[]; rest: string } {
+  const parts = text.split(/[,、/]/);
+  const rest = parts.pop() ?? "";
+  return { done: parts.map((p) => p.trim()).filter(Boolean), rest };
+}

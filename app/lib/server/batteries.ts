@@ -3,7 +3,7 @@ import type { Db } from "./db";
 import { batteries, charges, type BatteryRow } from "./db/schema";
 import { newId } from "./invites";
 import { lifeLevel, type LifeLevel } from "../life";
-import { splitDevices } from "../devices";
+import { normalizeDevices, splitDevices } from "../devices";
 
 /** バッテリーと充電記録の操作。すべて userId で絞り、他人のデータには触れない。 */
 
@@ -46,7 +46,7 @@ function parseFields(form: FormData, fields: BatteryField[]): Partial<BatteryInp
         break;
       case "device":
         if (text(f).length > 200) return "対応機器は200文字以内で入力してください。";
-        out.device = text(f);
+        out.device = normalizeDevices(text(f));
         break;
       case "note":
         if (text(f).length > 1000) return "メモは1000文字以内で入力してください。";

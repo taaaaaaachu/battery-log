@@ -4,6 +4,7 @@ import { Input } from "~/components/ui/input";
 import { Label } from "~/components/ui/label";
 import { Textarea } from "~/components/ui/textarea";
 import { Alert, AlertDescription } from "~/components/ui/alert";
+import { DeviceInput } from "~/components/device-input";
 
 interface Values {
   name: string;
@@ -16,7 +17,7 @@ interface Values {
 }
 
 /**
- * バッテリーの追加・編集フォーム。models は入力候補(既存の型番)。
+ * バッテリーの追加・編集フォーム。models・devices は入力候補(これまでの型番・対応機器)。
  * bulk なら一括編集用: 名前を出さず、values に無い項目(値がばらばら)は読み取り専用にして
  * mixed の表示用テキストを見せる。読み取り専用の欄は name を持たないので送信されず、
  * サーバーは送られた項目だけを書き換える。
@@ -24,6 +25,7 @@ interface Values {
 export function BatteryForm({
   values,
   models,
+  devices,
   error,
   submitLabel,
   bulk = false,
@@ -31,6 +33,7 @@ export function BatteryForm({
 }: {
   values?: Partial<Values>;
   models: string[];
+  devices: string[];
   error?: string;
   submitLabel: string;
   bulk?: boolean;
@@ -59,20 +62,23 @@ export function BatteryForm({
           <Input {...field("name", "", "例: 1号")} required maxLength={50} />
         </div>
       )}
-      <div className="grid grid-cols-2 gap-3">
-        <div className="space-y-1.5">
-          <Label htmlFor="model">型番</Label>
-          <Input {...field("model", "", "例: NP-FZ100")} list="models" maxLength={50} />
-          <datalist id="models">
-            {models.map((m) => (
-              <option key={m} value={m} />
-            ))}
-          </datalist>
-        </div>
+      <div className="space-y-1.5">
+        <Label htmlFor="model">型番</Label>
+        <Input {...field("model", "", "例: NP-FZ100")} list="models" maxLength={50} />
+        <datalist id="models">
+          {models.map((m) => (
+            <option key={m} value={m} />
+          ))}
+        </datalist>
+      </div>
+      <div>
         <div className="space-y-1.5">
           <Label htmlFor="device">対応機器</Label>
-          <Input {...field("device", "", "例: α7 IV, α7C")} maxLength={200} />
-          {!mixed("device") && <p className="text-xs text-muted-foreground">複数あるときはカンマ区切り</p>}
+          {mixed("device") ? (
+            <Input {...field("device")} />
+          ) : (
+            <DeviceInput id="device" name="device" defaultValue={values?.device ?? ""} options={devices} />
+          )}
         </div>
       </div>
       <div className="grid grid-cols-2 gap-3">
