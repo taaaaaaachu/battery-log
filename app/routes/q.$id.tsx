@@ -16,13 +16,14 @@ import type { Route } from "./+types/q.$id";
 
 export const meta = ({ loaderData }: Route.MetaArgs) => [{ title: `${loaderData?.name ?? "充電"} | Battery Log` }];
 
-type State = "scanning" | "charged" | "pending" | "ignored" | "undone";
+type State = "scanning" | "charged" | "pending" | "ignored" | "undone" | "disabled";
 
 export function loader({ request, params }: Route.LoaderArgs) {
   const target = findScanTarget(getDb(), params.id);
   if (!target) throw new Response("このQRコードのバッテリーは見つかりません。", { status: 404 });
   const q = new URL(request.url).searchParams;
-  const state: State = q.has("undone") ? "undone" : q.has("ignored") ? "ignored" : q.get("charge") ? "charged" : q.get("pending") ? "pending" : "scanning";
+  // 止めているときは記録しに行かない。
+  const state: State = !target.qrEnabled ? "disabled" : q.has("undone") ? "undone" : q.has("ignored") ? "ignored" : q.get("charge") ? "charged" : q.get("pending") ? "pending" : "scanning";
   return { name: target.name, state, chargeId: q.get("charge"), pendingId: q.get("pending") };
 }
 
@@ -35,6 +36,7 @@ export async function action({ request, params, context }: Route.ActionArgs) {
   if (form.get("intent") === "scan") {
     const r = recordScan(db, viewer?.id ?? null, params.id);
     if (r.kind === "not_found") throw new Response("このQRコードのバッテリーは見つかりません。", { status: 404 });
+    if (r.kind === "disabled") return redirect(here);
     if (r.kind === "charged") return redirect(`${here}?charge=${r.chargeId}`);
     if (r.kind === "pending") return redirect(`${here}?pending=${r.pendingId}`);
     return redirect(`${here}?ignored`);
@@ -56,6 +58,7 @@ const MESSAGE: Record<State, string> = {
   pending: "充電を記録しました。持ち主が次にログインしたときに確定します。",
   ignored: "少し前に記録済みのため、今回は記録しませんでした。",
   undone: "記録を取り消しました",
+  disabled: "このQRコードは無効になっています。記録されません。",
 };
 
 export default function ScanCharge({ loaderData }: Route.ComponentProps) {

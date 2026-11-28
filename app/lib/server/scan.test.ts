@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { createTestDb, type Db } from "./db";
 import { users } from "./db/schema";
-import { createBattery, getBattery } from "./batteries";
+import { createBattery, getBattery, setQrEnabled } from "./batteries";
 import { cancelPending, confirmPending, discardPending, listPending, recordScan, SCAN_WINDOW_MS } from "./scan";
 
 let db: Db;
@@ -31,6 +31,16 @@ describe("recordScan", () => {
     expect(recordScan(db, "alice", battery, T + 1000).kind).toBe("ignored");
     expect(recordScan(db, null, battery, T + SCAN_WINDOW_MS).kind).toBe("pending");
     expect(listPending(db, "alice").map((p) => p.scannedAt)).toEqual([T, T + SCAN_WINDOW_MS]);
+  });
+
+  it("QR を止めていると誰が読んでも記録しない。他人は止められない。再開すれば記録する", () => {
+    expect(setQrEnabled(db, "bob", battery, false)).toBe(false);
+    expect(setQrEnabled(db, "alice", battery, false)).toBe(true);
+    expect(recordScan(db, null, battery, T)).toEqual({ kind: "disabled" });
+    expect(recordScan(db, "alice", battery, T)).toEqual({ kind: "disabled" });
+    expect(listPending(db, "alice")).toEqual([]);
+    setQrEnabled(db, "alice", battery, true);
+    expect(recordScan(db, null, battery, T).kind).toBe("pending");
   });
 
   it("ない id は not_found", () => {

@@ -275,3 +275,8 @@ export function setArchived(db: Db, userId: string, id: string, archived: boolea
       .run().changes > 0
   );
 }
+
+/** QR コードでの記録を止める / 再開する。自分のものだけ。 */
+export function setQrEnabled(db: Db, userId: string, id: string, enabled: boolean): boolean {
+  return db.update(batteries).set({ qrEnabled: enabled }).where(and(eq(batteries.id, id), eq(batteries.userId, userId))).run().changes > 0;
+}

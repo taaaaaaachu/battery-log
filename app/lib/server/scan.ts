@@ -8,6 +8,7 @@ import { newId } from "./invites";
  * QR を読んだときの記録。
  * - 持ち主がログイン中なら、そのまま充電を記録する。
  * - それ以外(未ログイン・別の人)は仮の記録にし、持ち主が次のログインで確定か破棄を選ぶ。
+ * - QR を止めているバッテリーは、誰が読んでも記録しない。
  * - 同じバッテリーに短い間(SCAN_WINDOW_MS)に続けて読まれたら、2回目以降は無視する
  *   (読み直しや二度読みで回数が増えないように)。最初の記録だけが残る。
  * QR の URL に入っているバッテリーの id(推測できない UUID)を知っていることが、記録してよい条件になる。
@@ -17,13 +18,14 @@ export const SCAN_WINDOW_MS = 10 * 60 * 1000;
 
 export type ScanResult =
   | { kind: "not_found" }
+  | { kind: "disabled" }
   | { kind: "charged"; chargeId: string }
   | { kind: "pending"; pendingId: string }
   | { kind: "ignored" };
 
 /** QR が指すバッテリーの名前と持ち主。 */
 export function findScanTarget(db: Db, batteryId: string) {
-  return db.select({ name: batteries.name, userId: batteries.userId }).from(batteries).where(eq(batteries.id, batteryId)).get() ?? null;
+  return db.select({ name: batteries.name, userId: batteries.userId, qrEnabled: batteries.qrEnabled }).from(batteries).where(eq(batteries.id, batteryId)).get() ?? null;
 }
 
 function lastActivity(db: Db, batteryId: string): number {
@@ -36,6 +38,7 @@ export function recordScan(db: Db, viewerId: string | null, batteryId: string, n
   return db.transaction((): ScanResult => {
     const target = findScanTarget(db, batteryId);
     if (!target) return { kind: "not_found" };
+    if (!target.qrEnabled) return { kind: "disabled" };
     if (now - lastActivity(db, batteryId) < SCAN_WINDOW_MS) return { kind: "ignored" };
     if (viewerId === target.userId) {
       return { kind: "charged", chargeId: addCharge(db, viewerId, batteryId, now)! };

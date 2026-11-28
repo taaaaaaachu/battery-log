@@ -1,7 +1,9 @@
 import { useState } from "react";
-import { data, Form, Link, redirect } from "react-router";
+import { data, Form, Link, redirect, useFetcher } from "react-router";
 import { Archive, ArchiveRestore, BatteryCharging, Copy, Printer, Trash2 } from "lucide-react";
 import { QrShare } from "~/components/qr-share";
+import { Switch } from "~/components/ui/switch";
+import { cn } from "~/lib/utils";
 import { publicOrigin } from "~/lib/server/http";
 import { Badge } from "~/components/ui/badge";
 import { BatteryForm } from "~/components/battery-form";
@@ -21,7 +23,7 @@ import {
   AlertDialogTrigger,
 } from "~/components/ui/alert-dialog";
 import { dateTime } from "~/lib/format";
-import { addCharge, deleteBattery, deleteCharge, getBattery, listDevices, listModels, parseBatteryForm, setArchived, updateBattery } from "~/lib/server/batteries";
+import { addCharge, deleteBattery, deleteCharge, getBattery, listDevices, listModels, parseBatteryForm, setArchived, setQrEnabled, updateBattery } from "~/lib/server/batteries";
 import { getDb } from "~/lib/server/db";
 import { currentUser } from "~/lib/server/session";
 import type { Route } from "./+types/batteries.$id";
@@ -62,6 +64,9 @@ export async function action({ request, params, context }: Route.ActionArgs) {
     case "delete-charge":
       deleteCharge(db, user.id, String(form.get("chargeId")));
       return null;
+    case "qr":
+      setQrEnabled(db, user.id, params.id, form.get("enabled") === "true");
+      return null;
     case "archive":
       setArchived(db, user.id, params.id, true);
       return redirect("/");
@@ -93,6 +98,18 @@ function AddChargeForm() {
         <BatteryCharging /> この日時で記録
       </Button>
     </Form>
+  );
+}
+
+/** QR コードでの記録のオン/オフ。切り替えたらすぐ保存する(画面の表示は保存の結果を待たずに変える)。 */
+function QrToggle({ enabled }: { enabled: boolean }) {
+  const fetcher = useFetcher();
+  const shown = fetcher.formData ? fetcher.formData.get("enabled") === "true" : enabled;
+  return (
+    <label className="flex items-center gap-3 text-sm font-medium">
+      <Switch checked={shown} onCheckedChange={(on) => fetcher.submit({ intent: "qr", enabled: String(on) }, { method: "post" })} />
+      QR コードで記録できるようにする
+    </label>
   );
 }
 
@@ -170,10 +187,17 @@ export default function BatteryDetail({ loaderData, actionData }: Route.Componen
               </Link>
             </Button>
           </CardTitle>
-          <CardDescription>読み込むと、このバッテリーの充電を記録します。</CardDescription>
+          <CardDescription>
+            {battery.qrEnabled
+              ? "読み込むと、このバッテリーの充電を記録します。"
+              : "無効にしています。読み込んでも記録されません(URL は変わらないので、有効に戻せば印刷済みのラベルも使えます)。"}
+          </CardDescription>
         </CardHeader>
-        <CardContent>
-          <QrShare url={qrUrl} name={battery.name} />
+        <CardContent className="space-y-4">
+          <QrToggle enabled={battery.qrEnabled} />
+          <div className={cn(!battery.qrEnabled && "opacity-50")}>
+            <QrShare url={qrUrl} name={battery.name} />
+          </div>
         </CardContent>
       </Card>
 

@@ -89,6 +89,8 @@ export const batteries = sqliteTable(
     initialCount: integer("initial_count").notNull().default(0),
     /** 何日充電していないと「長く充電していない」と知らせるか。0 なら知らせない。 */
     staleDays: integer("stale_days").notNull().default(60),
+    /** QR コードで記録できるか。いたずら防止に止められる(止めても URL は変わらない)。 */
+    qrEnabled: integer("qr_enabled", { mode: "boolean" }).notNull().default(true),
     /** アーカイブした日時(寿命が来た・手放したなど)。一覧から外すが履歴は残す。null = 使用中。 */
     archivedAt: integer("archived_at"),
     createdAt: integer("created_at").notNull(),

@@ -14,3 +14,9 @@ export function qrLayout(px: number, modules: number): { cell: number; offset: n
 export function qrFileName(name: string, px: number): string {
   return `${name.replace(/[\\/:*?"<>|]/g, "_").trim() || "battery"}-qr-${px}.png`;
 }
+
+/** ラベル付きの画像の大きさ。幅は px のまま、ラベルがあれば下に px の 16% の帯を足す。 */
+export function qrImageSize(px: number, hasLabel: boolean): { width: number; height: number; labelHeight: number } {
+  const labelHeight = hasLabel ? Math.round(px * 0.16) : 0;
+  return { width: px, height: px + labelHeight, labelHeight };
+}
