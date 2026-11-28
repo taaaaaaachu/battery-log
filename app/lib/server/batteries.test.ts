@@ -4,6 +4,9 @@ import { users } from "./db/schema";
 import { lifeLevel } from "../life";
 import {
   addCharge,
+  bulkUpdateBatteries,
+  commonValues,
+  getBatteries,
   createBattery,
   deleteBattery,
   deleteCharge,
@@ -74,6 +77,39 @@ describe("対応機器での絞り込み", () => {
     expect(names("α7C")).toEqual(["A"]);
     expect(names("X-T5")).toEqual(["B"]);
     expect(names()).toEqual(["A", "B"]);
+  });
+});
+
+describe("一括編集", () => {
+  const form = (o: Record<string, string>) => {
+    const f = new FormData();
+    for (const [k, v] of Object.entries(o)) f.set(k, v);
+    return f;
+  };
+
+  it("全部同じ項目だけを共通値として出し、名前は対象にしない", () => {
+    const a = createBattery(db, "alice", input({ name: "1号", maxCycles: 500, note: "純正" }));
+    const b = createBattery(db, "alice", input({ name: "2号", maxCycles: 500, note: "互換" }));
+    const common = commonValues(getBatteries(db, "alice", [a, b]));
+    expect(common).toEqual({ model: "NP-FZ100", device: "α7IV", purchasedOn: null, maxCycles: 500, initialCount: 0 });
+  });
+
+  it("共通の項目だけ書き換え、ばらばらの項目は送られても変えない", () => {
+    const a = createBattery(db, "alice", input({ name: "1号", note: "純正" }));
+    const b = createBattery(db, "alice", input({ name: "2号", note: "互換" }));
+    expect(bulkUpdateBatteries(db, "alice", [a, b], form({ device: "α7C", maxCycles: "400", note: "上書き", name: "x" }))).toEqual({ updated: 2 });
+    expect(getBattery(db, "alice", a)!.battery).toMatchObject({ name: "1号", device: "α7C", maxCycles: 400, note: "純正" });
+    expect(getBattery(db, "alice", b)!.battery).toMatchObject({ name: "2号", device: "α7C", maxCycles: 400, note: "互換" });
+  });
+
+  it("送られなかった項目はそのまま。不正な値は全体を止める。他人のバッテリーは含めない", () => {
+    const a = createBattery(db, "alice", input({ maxCycles: 500 }));
+    const c = createBattery(db, "bob", input({ maxCycles: 500 }));
+    expect(bulkUpdateBatteries(db, "alice", [a, c], form({ device: "Z" }))).toEqual({ updated: 1 });
+    expect(getBattery(db, "alice", a)!.battery).toMatchObject({ device: "Z", maxCycles: 500 });
+    expect(getBattery(db, "bob", c)!.battery).toMatchObject({ device: "α7IV" });
+    expect(typeof bulkUpdateBatteries(db, "alice", [a], form({ maxCycles: "-1" }))).toBe("string");
+    expect(bulkUpdateBatteries(db, "bob", [a], form({ device: "乗っ取り" }))).toBe("バッテリーが見つかりません。");
   });
 });
 

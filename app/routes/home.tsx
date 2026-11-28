@@ -1,8 +1,9 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { Link, useFetcher } from "react-router";
 import { toast } from "sonner";
-import { BatteryCharging, Plus } from "lucide-react";
+import { BatteryCharging, ListChecks, Pencil, Plus, X } from "lucide-react";
 import { Button } from "~/components/ui/button";
+import { Checkbox } from "~/components/ui/checkbox";
 import { Card, CardContent, CardHeader, CardTitle } from "~/components/ui/card";
 import { LifeBadge, LifeProgress } from "~/components/life-badge";
 import { addCharge, deleteCharge, listBatteryGroups, listDevices, type BatterySummary } from "~/lib/server/batteries";
@@ -66,6 +67,21 @@ export async function action({ request, context }: Route.ActionArgs) {
   throw new Response("不明な操作です。", { status: 400 });
 }
 
+/** まとめて編集の選択中に出す行。行のどこを押しても選択を切り替える。 */
+function SelectableRow({ battery, checked, onToggle }: { battery: BatterySummary; checked: boolean; onToggle: () => void }) {
+  return (
+    <label className="flex cursor-pointer items-center gap-3 py-3">
+      <Checkbox checked={checked} onCheckedChange={onToggle} aria-label={`${battery.name} を選ぶ`} />
+      <div className="min-w-0 flex-1">
+        <div className="truncate font-medium">{battery.name}</div>
+        <div className="text-sm text-muted-foreground">
+          {battery.count} 回{battery.device && ` ・ ${battery.device}`}
+        </div>
+      </div>
+    </label>
+  );
+}
+
 function BatteryRow({ battery, onUndo }: { battery: BatterySummary; onUndo: (chargeId: string) => void }) {
   const fetcher = useFetcher<typeof action>();
   const busy = fetcher.state !== "idle";
@@ -107,15 +123,41 @@ export default function Home({ loaderData }: Route.ComponentProps) {
   const undo = useFetcher();
   const onUndo = (chargeId: string) => undo.submit({ intent: "undo", chargeId }, { method: "post" });
 
+  // まとめて編集の選択状態。絞り込みで見えなくなったものは対象にしない。
+  const [selecting, setSelecting] = useState(false);
+  const [picked, setPicked] = useState<Set<string>>(new Set());
+  const visibleIds = groups.flatMap((g) => g.batteries.map((b) => b.id));
+  const chosen = visibleIds.filter((id) => picked.has(id));
+  const toggle = (ids: string[], on: boolean) =>
+    setPicked((prev) => {
+      const next = new Set(prev);
+      for (const id of ids) on ? next.add(id) : next.delete(id);
+      return next;
+    });
+  const stopSelecting = () => {
+    setSelecting(false);
+    setPicked(new Set());
+  };
+  const bulkUrl = `/batteries/bulk?${new URLSearchParams(chosen.map((id) => ["id", id]))}`;
+
   return (
-    <div className="space-y-4">
-      <div className="flex items-center justify-between">
+    <div className={cn("space-y-4", selecting && "pb-20")}>
+      <div className="flex items-center justify-between gap-2">
         <h1 className="text-xl font-semibold">バッテリー</h1>
-        <Button asChild variant="outline" size="sm">
-          <Link to="/batteries/new">
-            <Plus /> 追加
-          </Link>
-        </Button>
+        <div className="flex gap-2">
+          {visibleIds.length > 1 && (
+            <Button variant="outline" size="sm" onClick={selecting ? stopSelecting : () => setSelecting(true)}>
+              {selecting ? <X /> : <ListChecks />} {selecting ? "やめる" : "まとめて編集"}
+            </Button>
+          )}
+          {!selecting && (
+            <Button asChild variant="outline" size="sm">
+              <Link to="/batteries/new">
+                <Plus /> 追加
+              </Link>
+            </Button>
+          )}
+        </div>
       </div>
 
       <DeviceFilter devices={devices} selected={selected} />
@@ -128,18 +170,54 @@ export default function Home({ loaderData }: Route.ComponentProps) {
         </Card>
       )}
 
-      {groups.map((g) => (
-        <Card key={g.model} className="gap-0">
-          <CardHeader>
-            <CardTitle className="text-base">{g.model || "型番なし"}</CardTitle>
-          </CardHeader>
-          <CardContent className="divide-y">
-            {g.batteries.map((b) => (
-              <BatteryRow key={b.id} battery={b} onUndo={onUndo} />
-            ))}
-          </CardContent>
-        </Card>
-      ))}
+      {groups.map((g) => {
+        const ids = g.batteries.map((b) => b.id);
+        const all = ids.every((id) => picked.has(id));
+        return (
+          <Card key={g.model} className="gap-0">
+            <CardHeader>
+              <CardTitle className="flex items-center gap-3 text-base">
+                {selecting && (
+                  <Checkbox
+                    checked={all ? true : ids.some((id) => picked.has(id)) ? "indeterminate" : false}
+                    onCheckedChange={() => toggle(ids, !all)}
+                    aria-label={`${g.model || "型番なし"} をすべて選ぶ`}
+                  />
+                )}
+                {g.model || "型番なし"}
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="divide-y">
+              {g.batteries.map((b) =>
+                selecting ? (
+                  <SelectableRow key={b.id} battery={b} checked={picked.has(b.id)} onToggle={() => toggle([b.id], !picked.has(b.id))} />
+                ) : (
+                  <BatteryRow key={b.id} battery={b} onUndo={onUndo} />
+                ),
+              )}
+            </CardContent>
+          </Card>
+        );
+      })}
+
+      {selecting && (
+        <div className="fixed inset-x-0 bottom-0 z-10 border-t bg-background/95 backdrop-blur">
+          <div className="mx-auto flex max-w-2xl items-center gap-3 p-4">
+            <span className="text-sm text-muted-foreground">{chosen.length}本を選択中</span>
+            {chosen.length > 0 ? (
+              <Button asChild className="ml-auto">
+                <Link to={bulkUrl}>
+                  <Pencil /> 選んだ{chosen.length}本を編集
+                </Link>
+              </Button>
+            ) : (
+              <Button className="ml-auto" disabled>
+                <Pencil /> 編集するものを選んでください
+              </Button>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 }

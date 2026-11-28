@@ -4,6 +4,7 @@ export default [
   layout("routes/_app.tsx", [
     index("routes/home.tsx"),
     route("batteries/new", "routes/batteries.new.tsx"),
+    route("batteries/bulk", "routes/batteries.bulk.tsx"),
     route("batteries/:id", "routes/batteries.$id.tsx"),
     route("account", "routes/account.tsx"),
   ]),

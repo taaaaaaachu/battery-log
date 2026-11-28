@@ -1,4 +1,4 @@
-import { and, count, desc, eq, max } from "drizzle-orm";
+import { and, count, desc, eq, inArray, max } from "drizzle-orm";
 import type { Db } from "./db";
 import { batteries, charges, type BatteryRow } from "./db/schema";
 import { newId } from "./invites";
@@ -24,24 +24,97 @@ export interface BatterySummary extends BatteryRow {
   life: LifeLevel;
 }
 
-/** フォームの値を検証して BatteryInput にする。失敗ならエラーメッセージ。 */
-export function parseBatteryForm(form: FormData): BatteryInput | string {
+export type BatteryField = keyof BatteryInput;
+const ALL_FIELDS: BatteryField[] = ["name", "model", "device", "purchasedOn", "note", "maxCycles", "initialCount"];
+/** 一括編集の対象にできる項目(名前は1本ずつ違うので外す)。 */
+export const BULK_FIELDS: BatteryField[] = ALL_FIELDS.filter((f) => f !== "name");
+
+/** フォームの指定した項目だけを検証して取り出す。失敗ならエラーメッセージ。 */
+function parseFields(form: FormData, fields: BatteryField[]): Partial<BatteryInput> | string {
   const text = (k: string) => String(form.get(k) ?? "").trim();
   const optInt = (k: string) => (text(k) === "" ? null : Number(text(k)));
-  const name = text("name");
-  if (!name || name.length > 50) return "名前は1〜50文字で入力してください。";
-  if (text("model").length > 50) return "型番は50文字以内で入力してください。";
-  if (text("device").length > 200) return "対応機器は200文字以内で入力してください。";
-  if (text("note").length > 1000) return "メモは1000文字以内で入力してください。";
-  const purchasedOn = text("purchasedOn") || null;
-  if (purchasedOn && !/^\d{4}-\d{2}-\d{2}$/.test(purchasedOn)) return "購入日の形式が正しくありません。";
-  const maxCycles = optInt("maxCycles");
-  if (maxCycles !== null && !(Number.isInteger(maxCycles) && maxCycles > 0 && maxCycles <= 100000))
-    return "寿命の目安は1以上の整数で入力してください。";
-  const initialCount = optInt("initialCount") ?? 0;
-  if (!(Number.isInteger(initialCount) && initialCount >= 0 && initialCount <= 100000))
-    return "これまでの充電回数は0以上の整数で入力してください。";
-  return { name, model: text("model"), device: text("device"), purchasedOn, note: text("note"), maxCycles, initialCount };
+  const out: Partial<BatteryInput> = {};
+  for (const f of fields) {
+    switch (f) {
+      case "name":
+        if (!text(f) || text(f).length > 50) return "名前は1〜50文字で入力してください。";
+        out.name = text(f);
+        break;
+      case "model":
+        if (text(f).length > 50) return "型番は50文字以内で入力してください。";
+        out.model = text(f);
+        break;
+      case "device":
+        if (text(f).length > 200) return "対応機器は200文字以内で入力してください。";
+        out.device = text(f);
+        break;
+      case "note":
+        if (text(f).length > 1000) return "メモは1000文字以内で入力してください。";
+        out.note = text(f);
+        break;
+      case "purchasedOn":
+        out.purchasedOn = text(f) || null;
+        if (out.purchasedOn && !/^\d{4}-\d{2}-\d{2}$/.test(out.purchasedOn)) return "購入日の形式が正しくありません。";
+        break;
+      case "maxCycles": {
+        const v = optInt(f);
+        if (v !== null && !(Number.isInteger(v) && v > 0 && v <= 100000)) return "寿命の目安は1以上の整数で入力してください。";
+        out.maxCycles = v;
+        break;
+      }
+      case "initialCount": {
+        const v = optInt(f) ?? 0;
+        if (!(Number.isInteger(v) && v >= 0 && v <= 100000)) return "これまでの充電回数は0以上の整数で入力してください。";
+        out.initialCount = v;
+        break;
+      }
+    }
+  }
+  return out;
+}
+
+/** フォームの値を検証して BatteryInput にする。失敗ならエラーメッセージ。 */
+export function parseBatteryForm(form: FormData): BatteryInput | string {
+  return parseFields(form, ALL_FIELDS) as BatteryInput | string;
+}
+
+/** 選んだバッテリーの各項目について、全部同じならその値、ばらばらなら undefined を返す。 */
+export function commonValues(rows: BatteryInput[]): Partial<BatteryInput> {
+  const out: Partial<BatteryInput> = {};
+  for (const f of BULK_FIELDS) {
+    if (rows.length > 0 && rows.every((r) => r[f] === rows[0][f])) Object.assign(out, { [f]: rows[0][f] });
+  }
+  return out;
+}
+
+/** 一括編集で読み込む、自分のバッテリー(見つからない id は除く)。 */
+export function getBatteries(db: Db, userId: string, ids: string[]): BatteryRow[] {
+  if (ids.length === 0) return [];
+  return db
+    .select()
+    .from(batteries)
+    .where(and(eq(batteries.userId, userId), inArray(batteries.id, ids)))
+    .orderBy(batteries.model, batteries.name)
+    .all();
+}
+
+/**
+ * 一括編集。全部で同じ値だった項目だけをフォームから受け取り、まとめて書き換える。
+ * ばらばらの項目は送られてきても無視する(画面で編集できないものを変えない)。
+ */
+export function bulkUpdateBatteries(db: Db, userId: string, ids: string[], form: FormData): { updated: number } | string {
+  const rows = getBatteries(db, userId, ids);
+  if (rows.length === 0) return "バッテリーが見つかりません。";
+  const editable = Object.keys(commonValues(rows)) as BatteryField[];
+  const patch = parseFields(form, editable.filter((f) => form.has(f)));
+  if (typeof patch === "string") return patch;
+  if (Object.keys(patch).length === 0) return { updated: 0 };
+  const result = db
+    .update(batteries)
+    .set(patch)
+    .where(and(eq(batteries.userId, userId), inArray(batteries.id, rows.map((r) => r.id))))
+    .run();
+  return { updated: result.changes };
 }
 
 function summaries(db: Db, userId: string, batteryId?: string): BatterySummary[] {
