@@ -228,3 +228,8 @@ export function mixedValueTexts(rows: BatteryInput[]): Partial<Record<BatteryFie
   }
   return out;
 }
+
+/** 複数のバッテリーにまとめて充電を記録する(充電器で同時に充電したとき)。自分のものだけ。記録した id を返す。 */
+export function addCharges(db: Db, userId: string, batteryIds: string[], at = Date.now()): string[] {
+  return db.transaction(() => batteryIds.map((id) => addCharge(db, userId, id, at)).filter((id): id is string => id !== null));
+}

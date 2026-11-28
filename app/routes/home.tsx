@@ -6,7 +6,7 @@ import { Button } from "~/components/ui/button";
 import { Checkbox } from "~/components/ui/checkbox";
 import { Card, CardContent, CardHeader, CardTitle } from "~/components/ui/card";
 import { LifeBadge, LifeProgress } from "~/components/life-badge";
-import { addCharge, deleteCharge, listBatteryGroups, listDevices, type BatterySummary } from "~/lib/server/batteries";
+import { addCharge, addCharges, deleteCharge, listBatteryGroups, listDevices, type BatterySummary } from "~/lib/server/batteries";
 import { cn } from "~/lib/utils";
 import { getDb } from "~/lib/server/db";
 import { currentUser } from "~/lib/server/session";
@@ -63,8 +63,12 @@ export async function action({ request, context }: Route.ActionArgs) {
     if (!chargeId) throw new Response("バッテリーが見つかりません。", { status: 404 });
     return { chargeId };
   }
+  if (form.get("intent") === "charge-many") {
+    return { chargeIds: addCharges(db, user.id, form.getAll("batteryId").map(String)) };
+  }
   if (form.get("intent") === "undo") {
-    deleteCharge(db, user.id, String(form.get("chargeId")));
+    // まとめて充電の取り消しでは chargeId が複数来る。
+    for (const id of form.getAll("chargeId")) deleteCharge(db, user.id, String(id));
     return null;
   }
   throw new Response("不明な操作です。", { status: 400 });
@@ -155,9 +159,10 @@ function BatteryRow({
 export default function Home({ loaderData }: Route.ComponentProps) {
   const { groups, devices, selected } = loaderData;
   const undo = useFetcher();
-  const onUndo = (chargeId: string) => undo.submit({ intent: "undo", chargeId }, { method: "post" });
+  const onUndo = (...chargeIds: string[]) =>
+    undo.submit(new URLSearchParams([["intent", "undo"], ...chargeIds.map((id) => ["chargeId", id])]), { method: "post" });
 
-  // まとめて編集の選択状態。絞り込みで見えなくなったものは対象にしない。
+  // まとめて操作(充電・編集・QR ラベル)の選択状態。絞り込みで見えなくなったものは対象にしない。
   const [selecting, setSelecting] = useState(false);
   const [picked, setPicked] = useState<Set<string>>(new Set());
   const visibleIds = groups.flatMap((g) => g.batteries.map((b) => b.id));
@@ -172,7 +177,17 @@ export default function Home({ loaderData }: Route.ComponentProps) {
     setSelecting(false);
     setPicked(new Set());
   };
-  const bulkUrl = `/batteries/bulk?${new URLSearchParams(chosen.map((id) => ["id", id]))}`;
+  const idQuery = new URLSearchParams(chosen.map((id) => ["id", id])).toString();
+
+  const chargeMany = useFetcher<typeof action>();
+  const onChargeMany = () =>
+    chargeMany.submit(new URLSearchParams([["intent", "charge-many"], ...chosen.map((id) => ["batteryId", id])]), { method: "post" });
+  useEffect(() => {
+    const ids = chargeMany.data && "chargeIds" in chargeMany.data ? chargeMany.data.chargeIds : null;
+    if (!ids) return;
+    stopSelecting();
+    toast.success(`${ids.length}本の充電を記録しました`, { action: { label: "取り消す", onClick: () => onUndo(...ids) } });
+  }, [chargeMany.data]);
 
   return (
     <div className={cn("space-y-4", selecting && "pb-20")}>
@@ -181,7 +196,7 @@ export default function Home({ loaderData }: Route.ComponentProps) {
         <div className="flex gap-2">
           {visibleIds.length > 1 && (
             <Button variant="outline" size="sm" onClick={selecting ? stopSelecting : () => setSelecting(true)}>
-              {selecting ? <X /> : <ListChecks />} {selecting ? "やめる" : "まとめて編集"}
+              {selecting ? <X /> : <ListChecks />} {selecting ? "やめる" : "まとめて操作"}
             </Button>
           )}
           {!selecting && (
@@ -236,17 +251,20 @@ export default function Home({ loaderData }: Route.ComponentProps) {
 
       {selecting && (
         <div className="fixed inset-x-0 bottom-0 z-10 border-t bg-background/95 backdrop-blur">
-          <div className="mx-auto flex max-w-2xl items-center gap-3 p-4">
-            <span className="text-sm text-muted-foreground">{chosen.length}本を選択中</span>
+          <div className="mx-auto flex max-w-2xl flex-wrap items-center gap-2 p-4">
+            <span className="mr-auto text-sm text-muted-foreground">{chosen.length}本を選択中</span>
+            <Button onClick={onChargeMany} disabled={chosen.length === 0 || chargeMany.state !== "idle"}>
+              <BatteryCharging /> 充電した
+            </Button>
             {chosen.length > 0 ? (
-              <Button asChild className="ml-auto">
-                <Link to={bulkUrl}>
-                  <Pencil /> 選んだ{chosen.length}本を編集
+              <Button asChild variant="outline">
+                <Link to={`/batteries/bulk?${idQuery}`}>
+                  <Pencil /> 編集
                 </Link>
               </Button>
             ) : (
-              <Button className="ml-auto" disabled>
-                <Pencil /> 編集するものを選んでください
+              <Button variant="outline" disabled>
+                <Pencil /> 編集
               </Button>
             )}
           </div>

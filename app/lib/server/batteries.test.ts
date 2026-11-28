@@ -4,6 +4,7 @@ import { users } from "./db/schema";
 import { lifeLevel } from "../life";
 import {
   addCharge,
+  addCharges,
   bulkUpdateBatteries,
   commonValues,
   getBatteries,
@@ -161,5 +162,18 @@ describe("parseBatteryForm", () => {
     expect(typeof parseBatteryForm(form({ name: "a", maxCycles: "0" }))).toBe("string");
     expect(typeof parseBatteryForm(form({ name: "a", initialCount: "1.5" }))).toBe("string");
     expect(typeof parseBatteryForm(form({ name: "a", purchasedOn: "2026/1/1" }))).toBe("string");
+  });
+});
+
+describe("まとめて充電", () => {
+  it("選んだ自分のバッテリーにだけ同じ日時で記録する", () => {
+    const a = createBattery(db, "alice", input({ name: "1号" }));
+    const b = createBattery(db, "alice", input({ name: "2号" }));
+    const c = createBattery(db, "bob", input({ name: "他人" }));
+    const ids = addCharges(db, "alice", [a, b, c], 5000);
+    expect(ids).toHaveLength(2);
+    expect(getBattery(db, "alice", a)!.battery).toMatchObject({ count: 1, lastChargedAt: 5000 });
+    expect(getBattery(db, "alice", b)!.battery).toMatchObject({ count: 1, lastChargedAt: 5000 });
+    expect(getBattery(db, "bob", c)!.battery.count).toBe(0);
   });
 });
