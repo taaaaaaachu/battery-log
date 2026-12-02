@@ -90,7 +90,16 @@ export function BatteryForm({
       <div className="grid grid-cols-2 gap-3">
         <div className="space-y-1.5">
           <Label htmlFor="purchasedOn">購入日</Label>
-          {mixed("purchasedOn") ? <Input {...field("purchasedOn")} /> : <Input {...field("purchasedOn")} type="date" />}
+          {mixed("purchasedOn") ? (
+            <Input {...field("purchasedOn")} />
+          ) : (
+            // iOS Safari は日付欄を独自描画して幅・高さを無視するので、appearance を外す
+            <Input
+              {...field("purchasedOn")}
+              type="date"
+              className="appearance-none [&::-webkit-date-and-time-value]:text-left"
+            />
+          )}
         </div>
         <div className="space-y-1.5">
           <Label htmlFor="staleDays">警告までの日数</Label>
